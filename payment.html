@@ -115,9 +115,10 @@
     .security { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
     .sec-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 9px 10px; background: var(--purple-soft); border: 1px solid var(--border); border-radius: 12px; color: var(--purple); font-size: 9px; font-weight: 600; }
     .sec-item span { width: 20px; height: 20px; min-width: 20px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 50%; color: var(--success); font-size: 9px; font-weight: 900; }
-    #selarModal { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(15,5,25,.86); backdrop-filter: blur(10px); }
-    #selarModal.open { display: flex; }
-    #selarBox { width: 100%; max-width: 430px; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 26px; box-shadow: 0 25px 80px rgba(0,0,0,.45); animation: modalIn .22s ease-out; }
+    /* Professional Jovia Checkout - No API, stays on Jovia */
+    #joviaModal { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 14px; background: rgba(15,5,25,.86); backdrop-filter: blur(10px); }
+    #joviaModal.open { display: flex; }
+    #joviaBox { width: 100%; max-width: 430px; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 26px; box-shadow: 0 25px 80px rgba(0,0,0,.45); animation: modalIn .22s ease-out; }
     @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .modal-accent { height: 5px; background: linear-gradient(90deg, var(--purple-dark), var(--purple-light), var(--gold)); }
     .modal-top { padding: 27px 24px 0; text-align: center; }
@@ -130,6 +131,17 @@
     .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
     .btn-secondary { width: 100%; min-height: 47px; padding: 13px; border: 1px solid var(--border); border-radius: 14px; background: #fff; color: #5a5268; font-size: 11px; font-weight: 700; cursor: pointer; }
     .modal-note { margin-top: 3px; color: var(--muted); font-size: 8.5px; line-height: 1.5; text-align: center; }
+    /* Embedded checkout */
+    #checkoutModal { position: fixed; inset: 0; z-index: 99998; display: none; flex-direction: column; background: #fff; }
+    #checkoutModal.open { display: flex; }
+    .checkout-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--purple-dark); color: #fff; }
+    .checkout-head strong { font-family: "Manrope", sans-serif; font-size: 13px; }
+    .checkout-head span { font-size: 10px; opacity: .8; }
+    .checkout-close { border: 0; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 16px; cursor: pointer; }
+    .checkout-frame-wrap { flex: 1; position: relative; background: #fbf9fd; }
+    .checkout-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+    .checkout-fallback { display: none; position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px; text-align: center; box-shadow: var(--shadow-md); }
+    .checkout-fallback p { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
     #joviaLoader { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 20px; background: #fbf8ff; }
     #joviaLoader.show { display: flex; }
     .loader-card { width: 100%; max-width: 390px; padding: 32px 25px; background: #fff; border: 1px solid var(--border); border-radius: 23px; text-align: center; box-shadow: var(--shadow-md); }
@@ -230,8 +242,10 @@
       </section>
     </div>
   </div>
-  <div id="selarModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div id="selarBox">
+
+  <!-- Step 1: Confirm inside Jovia -->
+  <div id="joviaModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="joviaBox">
       <div class="modal-accent"></div>
       <div class="modal-top">
         <div class="modal-icon">🔒</div>
@@ -241,18 +255,41 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="confirmPayBtn" onclick="confirmPay()">Continue to secure payment →</button>
-        <button type="button" class="btn-secondary" onclick="closeSelar()">Cancel</button>
-        <p class="modal-note">You will be securely redirected to the payment page. Keep this window open until the redirect is complete.</p>
+        <button type="button" class="btn-secondary" onclick="closeJoviaModal()">Cancel</button>
+        <p class="modal-note">You will stay on Jovia Network. Your payment opens in a secure Jovia checkout window. Do not close this page until payment is complete.</p>
       </div>
     </div>
   </div>
-  <div id="joviaLoader"><div class="loader-card"><div class="spinner"></div><h3>Jovia Secure Checkout</h3><p>Connecting you to the secure payment gateway...<br>Please wait and do not close this page.<br><br>Amount:<strong id="loaderAmount"> ₦9,000</strong></p></div></div>
+
+  <!-- Step 2: Embedded checkout - user stays on Jovia, Nestuge loads inside -->
+  <div id="checkoutModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="checkout-head">
+      <div><strong>Jovia Secure Checkout</strong><br><span id="checkoutSubtitle">Silver • ₦9,000</span></div>
+      <button type="button" class="checkout-close" onclick="closeCheckout()" aria-label="Close checkout">✕</button>
+    </div>
+    <div class="checkout-frame-wrap">
+      <iframe id="checkoutFrame" title="Jovia Secure Checkout" allow="payment *; clipboard-write"></iframe>
+      <div class="checkout-fallback" id="checkoutFallback">
+        <p>If the checkout does not load here, tap below to open the secure Jovia checkout.</p>
+        <button type="button" class="btn-primary" onclick="openCheckoutNewTab()">Open Secure Checkout →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="joviaLoader"><div class="loader-card"><div class="spinner"></div><h3>Jovia Secure Checkout</h3><p>Opening your secure Jovia checkout...<br>Please wait and do not close this page.<br><br>Amount:<strong id="loaderAmount"> ₦9,000</strong></p></div></div>
   <div id="successScreen"><div class="success-card"><div class="success-icon">✓</div><h2>Payment Successful</h2><p id="successMessage">Your membership payment has been received successfully.</p><div class="success-plan" id="successPlan">Silver Membership</div><button type="button" class="success-button" onclick="goToDashboard()">Go to Dashboard</button></div></div>
 <script>
 "use strict";
 const PLAN_PRICES = { Silver: 9000, Gold: 15000 };
-const SELAR_LINKS = { Silver: "https://selar.com/d9wt157y87", Gold: "https://selar.com/7q32107fz0" };
-let selectedPlan = "Silver"; let userEmailGlobal = ""; let finalSelarLink = ""; let paymentRedirecting = false;
+// Jovia - Nestuge links (No API, No Selar) - Silver = first link, Gold = second link
+const CHECKOUT_LINKS = {
+  Silver: "https://nestuge.com/xrv6iez9s",
+  Gold: "https://nestuge.com/pr_mx56m4r1iykxra0bub7lszoaamkj5"
+};
+let selectedPlan = "Silver";
+let userEmailGlobal = "";
+let finalCheckoutLink = "";
+let paymentRedirecting = false;
 function $(id) { return document.getElementById(id); }
 function money(amount) { const n = Number(amount); if (!Number.isFinite(n)) return "₦0"; return "₦" + n.toLocaleString("en-NG"); }
 function getToken() { try { return (localStorage.getItem("token") || sessionStorage.getItem("token") || localStorage.getItem("jovia_token") || sessionStorage.getItem("jovia_token") || ""); } catch { return ""; } }
@@ -333,34 +370,70 @@ async function loadAccount() {
   }
 }
 function setGuestState() { $("userName").textContent = "Guest"; $("userUsername").textContent = "-"; $("userEmail").textContent = "-"; $("userMemberId").textContent = "-"; setPaymentStatus("pending"); }
-function openSelar(link) {
+function openJoviaModal(link) {
   if (!link) { showMessage("Payment link is currently unavailable."); return; }
-  finalSelarLink = link; const plan = selectedPlan; const amount = PLAN_PRICES[plan];
+  finalCheckoutLink = link; const plan = selectedPlan; const amount = PLAN_PRICES[plan];
   $("modalPackage").textContent = plan; $("modalAmount").textContent = money(amount);
   $("modalTitle").textContent = "Confirm " + plan + " membership";
-  $("modalDesc").textContent = "You are about to continue with your " + plan + " membership payment. Your selected amount is shown below. You will be securely redirected to the payment page to complete the transaction.";
-  $("loaderAmount").textContent = money(amount); $("selarModal").classList.add("open");
-  $("selarModal").setAttribute("aria-hidden", "false"); document.body.classList.add("modal-open");
+  $("modalDesc").textContent = "You are about to continue with your " + plan + " membership payment. Your selected amount is shown below. You will stay on Jovia Network.";
+  $("loaderAmount").textContent = money(amount); $("joviaModal").classList.add("open");
+  $("joviaModal").setAttribute("aria-hidden", "false"); document.body.classList.add("modal-open");
   setTimeout(() => { $("confirmPayBtn")?.focus(); }, 50);
 }
-function closeSelar() {
-  if (paymentRedirecting) return; $("selarModal").classList.remove("open");
-  $("selarModal").setAttribute("aria-hidden", "true"); document.body.classList.remove("modal-open"); finalSelarLink = "";
+function closeJoviaModal() {
+  if (paymentRedirecting) return; $("joviaModal").classList.remove("open");
+  $("joviaModal").setAttribute("aria-hidden", "true"); document.body.classList.remove("modal-open"); finalCheckoutLink = "";
 }
 function confirmPay() {
-  if (paymentRedirecting) return; if (!finalSelarLink) { showMessage("Payment link is unavailable. Please try again."); return; }
+  if (paymentRedirecting) return; if (!finalCheckoutLink) { showMessage("Payment link is unavailable. Please try again."); return; }
   paymentRedirecting = true; const amount = PLAN_PRICES[selectedPlan];
-  try { localStorage.setItem("jovia_pending_payment", JSON.stringify({ plan: selectedPlan, amount: amount, time: Date.now(), link: finalSelarLink })); } catch {}
-  const button = $("confirmPayBtn"); if (button) { button.disabled = true; button.textContent = "Connecting securely..."; }
-  $("selarModal").classList.remove("open"); $("selarModal").setAttribute("aria-hidden", "true");
-  document.body.classList.remove("modal-open"); $("joviaLoader").classList.add("show");
-  setTimeout(() => { window.location.href = finalSelarLink; }, 800);
+  try { localStorage.setItem("jovia_pending_payment", JSON.stringify({ plan: selectedPlan, amount: amount, time: Date.now() })); } catch {}
+  const button = $("confirmPayBtn"); if (button) { button.disabled = true; button.textContent = "Opening secure checkout..."; }
+  $("joviaModal").classList.remove("open"); $("joviaModal").setAttribute("aria-hidden", "true");
+  $("joviaLoader").classList.add("show");
+  // Open embedded checkout inside Jovia - no redirect away, no Nestuge URL in address bar
+  setTimeout(() => {
+    $("joviaLoader").classList.remove("show");
+    openCheckout();
+    if (button) { button.disabled = false; button.textContent = "Continue to secure payment →"; }
+    paymentRedirecting = false;
+  }, 600);
+}
+function openCheckout() {
+  const plan = selectedPlan; const amount = PLAN_PRICES[plan];
+  $("checkoutSubtitle").textContent = plan + " • " + money(amount);
+  $("checkoutFrame").src = finalCheckoutLink;
+  $("checkoutFallback").style.display = "none";
+  $("checkoutModal").classList.add("open");
+  $("checkoutModal").setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  // If provider blocks iframe, show fallback button after 4s
+  setTimeout(() => {
+    try {
+      const frame = $("checkoutFrame");
+      if (!frame.contentDocument || !frame.contentDocument.body || frame.contentDocument.body.innerHTML.trim() === "") {
+        $("checkoutFallback").style.display = "block";
+      }
+    } catch (e) { $("checkoutFallback").style.display = "block"; }
+  }, 4000);
+}
+function closeCheckout() {
+  $("checkoutModal").classList.remove("open");
+  $("checkoutModal").setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+  $("checkoutFrame").src = "about:blank";
+  // After closing, re-check account - real activation comes from your backend / Nestuge, not from URL
+  loadAccount();
+  showMessage("Checkout closed. If you already paid, your account will update to ACTIVE shortly. If not, please try again.", "success");
+}
+function openCheckoutNewTab() {
+  if (finalCheckoutLink) window.open(finalCheckoutLink, "_blank", "noopener");
 }
 function startPayment() {
   if (paymentRedirecting) return; hideMessage(); const button = $("payButton");
   const email = userEmailGlobal || localStorage.getItem("jovia_email") || $("userEmail").textContent || "";
   if (!email || email === "-" || !email.includes("@")) { showMessage("Your account email could not be verified. Please log in again.", "error"); return; }
-  const baseLink = SELAR_LINKS[selectedPlan];
+  const baseLink = CHECKOUT_LINKS[selectedPlan];
   if (!baseLink) { showMessage("This membership package is currently unavailable.", "error"); return; }
   const username = $("userUsername").textContent || ""; let finalLink;
   try {
@@ -369,37 +442,16 @@ function startPayment() {
   } catch { showMessage("Unable to prepare payment. Please try again."); return; }
   button.disabled = true; const originalText = $("payButtonText").textContent;
   $("payButtonText").textContent = "Preparing secure checkout..."; $("payArrow").style.display = "none";
-  setTimeout(() => { openSelar(finalLink); button.disabled = false; $("payButtonText").textContent = originalText; $("payArrow").style.display = "inline"; }, 250);
-}
-function checkReturn() {
-  const params = new URLSearchParams(window.location.search); const isSuccess = params.get("payment") === "success";
-  if (!isSuccess) return false;
-  const emailFromSelar = params.get("email") || ""; const nameFromSelar = params.get("name") || "";
-  const planFromSelar = params.get("plan") || ""; const phoneFromSelar = params.get("phone") || "";
-  let plan = "Silver"; if (planFromSelar.toLowerCase().includes("gold")) plan = "Gold"; if (params.get("plan") === "gold") plan = "Gold";
-  const pending = localStorage.getItem("jovia_pending_payment");
-  if (pending) { try { const pendingData = JSON.parse(pending); if (pendingData.plan === "Gold" || pendingData.plan === "Silver") plan = pendingData.plan; } catch {} }
-  setPaymentStatus("successful");
-  if (emailFromSelar && emailFromSelar.includes("@")) { try { localStorage.setItem("jovia_email", emailFromSelar); localStorage.setItem("jovia_paid_email", emailFromSelar); } catch {} userEmailGlobal = emailFromSelar; }
-  try {
-    localStorage.setItem("jovia_paid_plan", plan); localStorage.setItem("jovia_paid_time", Date.now().toString());
-    localStorage.setItem("jovia_payment_verified", "true"); localStorage.setItem("selected_package", plan);
-    if (nameFromSelar) localStorage.setItem("jovia_paid_name", nameFromSelar);
-    if (phoneFromSelar) localStorage.setItem("jovia_paid_phone", phoneFromSelar);
-    localStorage.removeItem("jovia_pending_payment");
-  } catch {}
-  try { fetch("/api/activate?email=" + encodeURIComponent(emailFromSelar || localStorage.getItem("jovia_email") || "") + "&plan=" + encodeURIComponent(plan) + "&payment=success", { method: "GET", credentials: "include" }).catch(() => {}); } catch {}
-  $("successPlan").textContent = plan + " Membership";
-  $("successMessage").innerHTML = "Your " + plan + " membership payment has been received successfully." + "<br><br>" + "Your membership status has been updated. Click below to continue.";
-  $("successScreen").classList.add("show");
-  try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
-  return true;
+  setTimeout(() => { openJoviaModal(finalLink); button.disabled = false; $("payButtonText").textContent = originalText; $("payArrow").style.display = "inline"; }, 250);
 }
 function goToDashboard() { window.location.href = "/dashboard.html"; }
-$("selarModal").addEventListener("click", function(event) { if (event.target === this) closeSelar(); });
-document.addEventListener("keydown", function(event) { if (event.key === "Escape" && $("selarModal").classList.contains("open")) closeSelar(); });
+$("joviaModal").addEventListener("click", function(event) { if (event.target === this) closeJoviaModal(); });
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape" && $("joviaModal").classList.contains("open")) closeJoviaModal();
+  if (event.key === "Escape" && $("checkoutModal").classList.contains("open")) closeCheckout();
+});
 document.addEventListener("DOMContentLoaded", function() {
-  const isReturn = checkReturn(); if (!isReturn) setPaymentStatus("pending");
+  setPaymentStatus("pending");
   selectPlan("Silver"); loadAccount();
 });
 </script>
