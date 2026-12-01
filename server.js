@@ -400,13 +400,13 @@ app.post("/api/withdrawals",requireActiveUser,(req,res)=>{try{
  const type=String(body.type||body.withdrawalType||"regular").toLowerCase()==="affiliate"?"affiliate":"regular";
  if(type==="regular" &&!isRegularWithdrawalsEnabled()) return res.status(403).json({success:false,message:"Regular withdrawals disabled"});
  if(type==="affiliate" &&!isAffiliateWithdrawalsEnabled()) return res.status(403).json({success:false,message:"Affiliate withdrawals disabled"});
- const amount=toPositiveInteger(body.amount);
+const _isReg=String(body.type||body.withdrawalType||"regular").toLowerCase()!=="affiliate";const _pts=toPositiveInteger(body.points_used??body.pointsUsed??body.original_points??0);const _conv=toPositiveInteger(body.converted_amount??body.convertedAmount??0);const pointsUsed=_isReg?(_pts>0?_pts:toPositiveInteger(body.amount)):toPositiveInteger(body.amount);const amount=_isReg?(pointsUsed>0?(_conv>0?_conv:Math.floor(pointsUsed/10)):0):pointsUsed;
  const bankName=cleanString(body.bankName??body.bank_name??body.bank??body.provider??body.bankName??body.country,120);
  const accountNumber=cleanString(body.accountNumber??body.account_number??body.number??body.account??body.usdtAddress??body.accountNumber,100).replace(/\s+/g,"");
  const accountNameInput=cleanString(body.accountName??body.account_name??body.name??body.accountName,150);
  const note=cleanString(body.note,500);
  const codeRaw=cleanString(body.withdrawalCode??body.code??body.withdrawal_code??body.withdrawal_code_input,50).toUpperCase().trim();
- if(!amount)return res.status(400).json({success:false,message:"Enter a valid withdrawal amount."});
+ if(!pointsUsed)return res.status(400).json({success:false,message:"Enter a valid withdrawal amount."});
  if(!accountNumber && type==="regular")return res.status(400).json({success:false,message:"Account number required."});
  const minimum=WITHDRAWAL_MINIMUMS[type];
  if(amount<minimum)return res.status(400).json({success:false,message:`Minimum ${type} withdrawal is N${minimum.toLocaleString()}`});
