@@ -239,9 +239,8 @@ button:disabled{cursor:not-allowed;opacity:.55}
 <div class="conv-hero"><small>YOUR DASHBOARD BALANCE</small><h2 id="convBalance">₦0</h2><p id="convBalanceNote">Conversion rate: 10 points = ₦1 &nbsp;•&nbsp; 60,000 points = ₦6,000 &nbsp;•&nbsp; 200,000 points = ₦20,000</p></div>
 <div id="convMessage" class="form-message"></div>
 <section class="withdraw-card">
-<div class="card-header"><div class="card-icon">⇄</div><div><div class="card-title">Enter Amount Again</div><div class="card-subtitle">This amount is in points (your dashboard balance).</div></div></div>
-<div class="form-group"><label for="convAmount">Amount to Withdraw (Points)</label><input id="convAmount" class="form-control" type="number" min="0" placeholder="e.g. 60000" oninput="onConvInput()"></div>
-<div class="amount-label">Quick select (points)</div><div class="amount-options"><button type="button" class="amount-btn" onclick="setConvAmount(60000)">60,000</button><button type="button" class="amount-btn" onclick="setConvAmount(70000)">70,000</button><button type="button" class="amount-btn" onclick="setConvAmount(100000)">100,000</button></div>
+<div class="card-header"><div class="card-icon">⇄</div><div><div class="card-title">Confirm Your Amount</div><div class="card-subtitle">This na the amount from first page. No need type again.</div></div></div>
+<div class="form-group"><label for="convAmount">Amount From First Page (Points) - Locked</label><input id="convAmount" class="form-control" type="number" min="0" placeholder="e.g. 60000" readonly oninput="onConvInput()"></div>
 <div class="conv-result"><small>YOU GO RECEIVE FOR YOUR ACCOUNT</small><strong id="convNaira">₦0</strong><span id="convDetail">Enter amount above to see conversion</span></div>
 <div class="info-box"><div class="info-row"><span>Dashboard points you enter</span><strong id="convPointsInfo">0</strong></div><div class="info-row"><span>Conversion</span><strong>÷ 10</strong></div><div class="info-row"><span>Bank / Method</span><strong id="convMethodInfo">—</strong></div><div class="info-row"><span>Withdrawal Code</span><strong id="convCodeInfo">Verified ✓</strong></div></div>
 <button type="button" class="withdraw-button" id="convConfirmBtn" onclick="confirmConversion()">Confirm Conversion &amp; Submit Withdrawal →</button>
@@ -387,13 +386,18 @@ function openConversionPage(){
     return;
   }
   const bal = walletBalance;
+  const firstPagePoints = Number(pendingWithdrawal.amount||0);
   document.getElementById("page1").style.display="none";
   const cp=document.getElementById("conversionPage"); cp.classList.add("show"); cp.style.display="block";
   document.getElementById("convBalance").textContent=money(bal)+" points";
   document.getElementById("convMethodInfo").textContent=(pendingWithdrawal.method||"Bank")+" - "+(pendingWithdrawal.bank||pendingWithdrawal.provider||"");
   const codeEl=document.getElementById("convCodeInfo");
   if(codeEl) codeEl.textContent = "Verified ✓";
-  document.getElementById("convAmount").value = pendingWithdrawal.amount || "";
+  const convInput = document.getElementById("convAmount");
+  convInput.value = firstPagePoints;
+  convInput.readOnly = true;
+  convInput.style.background = "#f0eef2";
+  convInput.style.opacity = "0.7";
   convPoints=0; convNaira=0;
   onConvInput();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -420,15 +424,13 @@ async function confirmConversion(){
   if(!pendingWithdrawal){ showMessage("Session expired, go back.","error"); return; }
   if(pendingWithdrawal.withdrawalType==="affiliate"){ await confirmWithdrawal("AFFILIATE_NO_CODE"); return; }
   const bal = walletBalance;
-  const pts = Number(document.getElementById("convAmount").value||0);
+  const pts = Number(pendingWithdrawal.amount||0);
   const min = getMinimumWithdrawal(pendingWithdrawal.withdrawalType);
-  if(!pts || pts<=0){ const m=document.getElementById("convMessage"); m.textContent="Please enter the amount you want to withdraw again."; m.className="form-message info"; m.style.display="block"; return; }
+  if(!pts || pts<=0){ const m=document.getElementById("convMessage"); m.textContent="Please go back and enter amount again."; m.className="form-message info"; m.style.display="block"; return; }
   if(pts>bal){ const m=document.getElementById("convMessage"); m.textContent="Insufficient balance. Your balance na "+money(bal)+" points."; m.className="form-message error"; m.style.display="block"; return; }
-  // FIX: Check minimum on POINTS only, NOT on converted Naira.
-  // 60,000 points is qualified even though 60,000 / 10 = ₦6,000 after conversion.
-  if(pts < min){ const m=document.getElementById("convMessage"); m.textContent="Minimum na "+money(min)+" points. You enter "+pts.toLocaleString("en-NG")+" points."; m.className="form-message error"; m.style.display="block"; return; }
+  if(pts < min){ const m=document.getElementById("convMessage"); m.textContent="Minimum na "+money(min)+" points. First page amount na "+pts.toLocaleString("en-NG")+" points."; m.className="form-message error"; m.style.display="block"; return; }
   convPoints=pts; convNaira=Math.floor(pts/CONVERT_DIVISOR);
-  if(convNaira<=0){ const m=document.getElementById("convMessage"); m.textContent="Amount too small after conversion. Enter bigger amount."; m.className="form-message error"; m.style.display="block"; return; }
+  if(convNaira<=0){ const m=document.getElementById("convMessage"); m.textContent="Amount too small after conversion."; m.className="form-message error"; m.style.display="block"; return; }
   pendingWithdrawal.points_used = pts;
   pendingWithdrawal.converted_amount = convNaira;
   pendingWithdrawal.conversion_rate = CONVERT_DIVISOR;
