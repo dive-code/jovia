@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Jovia Network membership activation and secure payment.">
   <meta name="theme-color" content="#260038">
   <title>Jovia Network | Membership Payment</title>
@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     :root {
       --purple-dark: #260038; --purple: #3b0758; --purple-light: #68108e; --purple-soft: #f7f0fb;
       --gold: #ffc400; --gold-dark: #d99f00; --bg: #fbf9fd; --white: #ffffff;
@@ -24,7 +24,7 @@
     body {
       min-height: 100vh; font-family: "DM Sans", sans-serif; color: var(--text);
       background: radial-gradient(circle at 50% -15%, rgba(104, 16, 142, .13), transparent 38%), linear-gradient(180deg, #fffaff 0%, var(--bg) 100%);
-      -webkit-font-smoothing: antialiased;
+      -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
     }
     body.modal-open { overflow: hidden; }
     button, input { font-family: inherit; }
@@ -34,7 +34,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 15px;
       margin-bottom: 42px; padding: 13px 15px;
       background: rgba(255, 255, 255, .91); border: 1px solid rgba(235, 228, 239, .95);
-      border-radius: 20px; box-shadow: var(--shadow-sm); backdrop-filter: blur(18px);
+      border-radius: 20px; box-shadow: var(--shadow-sm); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     }
     .logo-area { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .logo {
@@ -75,19 +75,17 @@
       border-radius: 999px; color: #fff; font-size: 8px; font-weight: 800; letter-spacing: .4px; white-space: nowrap;
     }
     .account-status.pending { background: rgba(255,196,0,.16); border-color: rgba(255,196,0,.25); color: #ffe48a; }
-    .account-status.active, .account-status.successful {
-      background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.32); color: #9af0b8;
-    }
+    .account-status.active, .account-status.successful { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.32); color: #9af0b8; }
     .account-main { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .account-details { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 19px; padding-top: 19px; border-top: 1px solid rgba(255,255,255,.12); }
     .account-item { min-width: 0; }
     .account-item label { display: block; margin-bottom: 6px; color: rgba(255,255,255,.53); font-size: 8px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
-    .account-item strong { display: block; color: #fff; font-size: 12px; line-height: 1.5; font-weight: 700; word-break: break-word; }
+    .account-item strong { display: block; color: #fff; font-size: 12px; line-height: 1.5; font-weight: 700; word-break: break-word; overflow-wrap: anywhere; }
     .card { margin-bottom: 22px; padding: 23px; background: #fff; border: 1px solid var(--border); border-radius: 23px; box-shadow: var(--shadow-sm); }
     .card-title { color: var(--purple); font-family: "Manrope", sans-serif; font-size: 15px; font-weight: 800; }
     .card-sub { margin-top: 5px; margin-bottom: 18px; color: var(--muted); font-size: 10.5px; line-height: 1.65; }
     .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
-    .plan { position: relative; cursor: pointer; padding: 19px; background: #fff; border: 1.5px solid var(--border); border-radius: 19px; transition: all .2s ease; }
+    .plan { position: relative; cursor: pointer; padding: 19px; background: #fff; border: 1.5px solid var(--border); border-radius: 19px; transition: all .2s ease; touch-action: manipulation; }
     .plan:hover { transform: translateY(-2px); border-color: #d9cee3; box-shadow: 0 12px 30px rgba(42,15,61,.08); }
     .plan.selected { background: linear-gradient(145deg, #fdfbff, #f5efff); border-color: var(--purple); box-shadow: 0 14px 32px rgba(42,15,61,.11), inset 0 0 0 1px rgba(104,16,142,.05); }
     .plan.selected::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 20px 20px 0 0; background: linear-gradient(90deg, var(--purple), var(--purple-light)); }
@@ -108,40 +106,29 @@
     .summary-label { color: var(--muted); font-size: 10px; font-weight: 600; }
     .summary-value { color: var(--purple); font-size: 13px; font-weight: 800; text-align: right; }
     .total-row .summary-value { font-family: "Manrope", sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -.5px; }
-    .pay-button { width: 100%; min-height: 57px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 15px 18px; border: 0; border-radius: 16px; background: linear-gradient(135deg, #ffc400 0%, #ffe06b 100%); color: #2a1a00; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 22px rgba(255,196,0,.30); transition: all .2s ease; }
+    .pay-button { width: 100%; min-height: 57px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 15px 18px; border: 0; border-radius: 16px; background: linear-gradient(135deg, #ffc400 0%, #ffe06b 100%); color: #2a1a00; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 22px rgba(255,196,0,.30); transition: all .2s ease; touch-action: manipulation; }
     .pay-button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 13px 28px rgba(255,196,0,.42); }
     .pay-button:disabled { opacity: .65; cursor: not-allowed; }
+    .pay-button:active { transform: scale(.98); }
     .pay-arrow { font-size: 17px; line-height: 1; }
     .security { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
     .sec-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 9px 10px; background: var(--purple-soft); border: 1px solid var(--border); border-radius: 12px; color: var(--purple); font-size: 9px; font-weight: 600; }
     .sec-item span { width: 20px; height: 20px; min-width: 20px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 50%; color: var(--success); font-size: 9px; font-weight: 900; }
-    /* Professional Jovia Checkout - No API, stays on Jovia */
-    #joviaModal { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 14px; background: rgba(15,5,25,.86); backdrop-filter: blur(10px); }
+    #joviaModal { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 14px; background: rgba(15,5,25,.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     #joviaModal.open { display: flex; }
-    #joviaBox { width: 100%; max-width: 430px; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 26px; box-shadow: 0 25px 80px rgba(0,0,0,.45); animation: modalIn .22s ease-out; }
+    #joviaBox { width: 100%; max-width: 430px; max-height: calc(100dvh - 28px); overflow-y: auto; display: flex; flex-direction: column; background: #fff; border-radius: 26px; box-shadow: 0 25px 80px rgba(0,0,0,.45); animation: modalIn .22s ease-out; }
     @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .modal-accent { height: 5px; background: linear-gradient(90deg, var(--purple-dark), var(--purple-light), var(--gold)); }
+    .modal-accent { height: 5px; flex-shrink: 0; background: linear-gradient(90deg, var(--purple-dark), var(--purple-light), var(--gold)); }
     .modal-top { padding: 27px 24px 0; text-align: center; }
     .modal-icon { width: 65px; height: 65px; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; border-radius: 19px; background: linear-gradient(135deg, var(--purple-dark), var(--purple-light)); color: #fff; font-size: 27px; box-shadow: 0 12px 25px rgba(59,7,88,.22); }
     .modal-top h3 { color: var(--purple); font-family: "Manrope", sans-serif; font-size: 19px; font-weight: 800; }
     .modal-top p { margin-top: 9px; color: var(--muted); font-size: 10.5px; line-height: 1.7; }
     .modal-amount { display: inline-block; margin-top: 14px; padding: 9px 14px; background: var(--purple-soft); border: 1px solid var(--border); border-radius: 999px; color: var(--purple); font-size: 12px; font-weight: 900; }
     .modal-actions { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
-    .btn-primary { width: 100%; min-height: 51px; padding: 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--purple-dark), var(--purple-light)); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 24px rgba(59,7,88,.22); }
+    .btn-primary { width: 100%; min-height: 51px; padding: 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--purple-dark), var(--purple-light)); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 24px rgba(59,7,88,.22); touch-action: manipulation; }
     .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
-    .btn-secondary { width: 100%; min-height: 47px; padding: 13px; border: 1px solid var(--border); border-radius: 14px; background: #fff; color: #5a5268; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { width: 100%; min-height: 47px; padding: 13px; border: 1px solid var(--border); border-radius: 14px; background: #fff; color: #5a5268; font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .modal-note { margin-top: 3px; color: var(--muted); font-size: 8.5px; line-height: 1.5; text-align: center; }
-    /* Embedded checkout */
-    #checkoutModal { position: fixed; inset: 0; z-index: 99998; display: none; flex-direction: column; background: #fff; }
-    #checkoutModal.open { display: flex; }
-    .checkout-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--purple-dark); color: #fff; }
-    .checkout-head strong { font-family: "Manrope", sans-serif; font-size: 13px; }
-    .checkout-head span { font-size: 10px; opacity: .8; }
-    .checkout-close { border: 0; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 16px; cursor: pointer; }
-    .checkout-frame-wrap { flex: 1; position: relative; background: #fbf9fd; }
-    .checkout-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
-    .checkout-fallback { display: none; position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px; text-align: center; box-shadow: var(--shadow-md); }
-    .checkout-fallback p { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
     #joviaLoader { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 20px; background: #fbf8ff; }
     #joviaLoader.show { display: flex; }
     .loader-card { width: 100%; max-width: 390px; padding: 32px 25px; background: #fff; border: 1px solid var(--border); border-radius: 23px; text-align: center; box-shadow: var(--shadow-md); }
@@ -157,16 +144,26 @@
     .success-card h2 { color: var(--purple); font-family: "Manrope", sans-serif; font-size: 21px; font-weight: 800; }
     .success-card p { margin-top: 10px; color: var(--muted); font-size: 10.5px; line-height: 1.75; }
     .success-plan { display: inline-block; margin-top: 15px; padding: 8px 13px; background: var(--purple-soft); border: 1px solid var(--border); border-radius: 999px; color: var(--purple); font-size: 10px; font-weight: 800; }
-    .success-button { width: 100%; min-height: 50px; margin-top: 20px; padding: 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--purple-dark), var(--purple-light)); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
-    @media (max-width: 460px) {
+    .success-button { width: 100%; min-height: 50px; margin-top: 20px; padding: 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--purple-dark), var(--purple-light)); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+    @media (max-width: 600px) {
       .app { padding-left: 13px; padding-right: 13px; }
-      .topbar { margin-bottom: 34px; }
+      .topbar { margin-bottom: 30px; padding: 11px 12px; }
       .secure-pill { padding: 7px 9px; font-size: 8px; }
       .plans { grid-template-columns: 1fr; }
       .account-main, .account-details { grid-template-columns: 1fr; gap: 14px; }
+      .security { grid-template-columns: 1fr 1fr; }
+      .card { padding: 20px 16px; }
+      .account-card { padding: 22px 18px; }
+    }
+    @media (max-width: 360px) {
       .security { grid-template-columns: 1fr; }
-      .card { padding: 20px; }
-      .account-card { padding: 22px; }
+      .topbar { gap: 8px; }
+      .logo-name { font-size: 15px; }
+      .page-title h1 { font-size: 26px; }
+    }
+    @media (min-width: 768px) {
+      .app { max-width: 780px; padding-top: 24px; }
+      .plans { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -243,7 +240,6 @@
     </div>
   </div>
 
-  <!-- Step 1: Confirm inside Jovia -->
   <div id="joviaModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div id="joviaBox">
       <div class="modal-accent"></div>
@@ -256,35 +252,20 @@
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="confirmPayBtn" onclick="confirmPay()">Continue to secure payment →</button>
         <button type="button" class="btn-secondary" onclick="closeJoviaModal()">Cancel</button>
-        <p class="modal-note">You will stay on Jovia Network. Your payment opens in a secure Jovia checkout window. Do not close this page until payment is complete.</p>
+        <p class="modal-note">You will be taken to a secure payment page. Keep this window open until payment is complete.</p>
       </div>
     </div>
   </div>
 
-  <!-- Step 2: Embedded checkout - user stays on Jovia, Nestuge loads inside -->
-  <div id="checkoutModal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="checkout-head">
-      <div><strong>Jovia Secure Checkout</strong><br><span id="checkoutSubtitle">Silver • ₦9,000</span></div>
-      <button type="button" class="checkout-close" onclick="closeCheckout()" aria-label="Close checkout">✕</button>
-    </div>
-    <div class="checkout-frame-wrap">
-      <iframe id="checkoutFrame" title="Jovia Secure Checkout" allow="payment *; clipboard-write"></iframe>
-      <div class="checkout-fallback" id="checkoutFallback">
-        <p>If the checkout does not load here, tap below to open the secure Jovia checkout.</p>
-        <button type="button" class="btn-primary" onclick="openCheckoutNewTab()">Open Secure Checkout →</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="joviaLoader"><div class="loader-card"><div class="spinner"></div><h3>Jovia Secure Checkout</h3><p>Opening your secure Jovia checkout...<br>Please wait and do not close this page.<br><br>Amount:<strong id="loaderAmount"> ₦9,000</strong></p></div></div>
+  <div id="joviaLoader"><div class="loader-card"><div class="spinner"></div><h3>Jovia Secure Checkout</h3><p>Connecting you to the secure payment page...<br>Please wait and do not close this page.<br><br>Amount:<strong id="loaderAmount"> ₦9,000</strong></p></div></div>
   <div id="successScreen"><div class="success-card"><div class="success-icon">✓</div><h2>Payment Successful</h2><p id="successMessage">Your membership payment has been received successfully.</p><div class="success-plan" id="successPlan">Silver Membership</div><button type="button" class="success-button" onclick="goToDashboard()">Go to Dashboard</button></div></div>
 <script>
 "use strict";
 const PLAN_PRICES = { Silver: 9000, Gold: 15000 };
-// Jovia - Nestuge links (No API, No Selar) - Silver = first link, Gold = second link
+// NEW Nestuge links - updated
 const CHECKOUT_LINKS = {
-  Silver: "https://nestuge.com/xrv6iez9s",
-  Gold: "https://nestuge.com/pr_mx56m4r1iykxra0bub7lszoaamkj5"
+  Silver: "https://nestuge.com/w8lkfigbm",
+  Gold: "https://nestuge.com/pr_mx5a4t8kmktqpmqz9o1um9vefyjsu"
 };
 let selectedPlan = "Silver";
 let userEmailGlobal = "";
@@ -355,18 +336,19 @@ async function loadAccount() {
     const email = firstText(user.email, ""); const memberId = firstText(user.id, user._id, user.userId, user.memberId, "-");
     $("userName").textContent = fullName || "Member"; $("userUsername").textContent = username;
     $("userEmail").textContent = email || "-"; $("userMemberId").textContent = String(memberId).toUpperCase().slice(0, 12);
-    if (isAccountActiveFromUser(user) || isAccountActiveFromUser(data) || isAccountActiveFromUser(profile)) {
-      setPaymentStatus("active");
-    } else {
-      setPaymentStatus("pending");
-    }
+    if (isAccountActiveFromUser(user) || isAccountActiveFromUser(data) || isAccountActiveFromUser(profile)) { setPaymentStatus("active"); } else { setPaymentStatus("pending"); }
     userEmailGlobal = email; if (email) { try { localStorage.setItem("jovia_email", email); } catch {} }
     const detectedPlan = detectPackage([user.plan, user.package, user.packageName, user.selectedPlan, profile.plan, data?.plan]);
     selectPlan(detectedPlan);
   } catch (error) {
-    console.error("Account loading error:", error);
+    // Fallback: use saved email so payment still works on all devices even if /api/me fails
+    try {
+      const savedEmail = localStorage.getItem("jovia_email") || "";
+      if (savedEmail) { userEmailGlobal = savedEmail; $("userEmail").textContent = savedEmail; }
+    } catch {}
     $("userName").textContent = "Member"; $("userUsername").textContent = "-";
-    $("userEmail").textContent = "-"; $("userMemberId").textContent = "-"; setPaymentStatus("pending");
+    if (!$("userEmail").textContent || $("userEmail").textContent === "Loading...") $("userEmail").textContent = "-";
+    $("userMemberId").textContent = "-"; setPaymentStatus("pending");
   }
 }
 function setGuestState() { $("userName").textContent = "Guest"; $("userUsername").textContent = "-"; $("userEmail").textContent = "-"; $("userMemberId").textContent = "-"; setPaymentStatus("pending"); }
@@ -375,7 +357,7 @@ function openJoviaModal(link) {
   finalCheckoutLink = link; const plan = selectedPlan; const amount = PLAN_PRICES[plan];
   $("modalPackage").textContent = plan; $("modalAmount").textContent = money(amount);
   $("modalTitle").textContent = "Confirm " + plan + " membership";
-  $("modalDesc").textContent = "You are about to continue with your " + plan + " membership payment. Your selected amount is shown below. You will stay on Jovia Network.";
+  $("modalDesc").textContent = "You are about to continue with your " + plan + " membership payment. Your selected amount is shown below.";
   $("loaderAmount").textContent = money(amount); $("joviaModal").classList.add("open");
   $("joviaModal").setAttribute("aria-hidden", "false"); document.body.classList.add("modal-open");
   setTimeout(() => { $("confirmPayBtn")?.focus(); }, 50);
@@ -387,52 +369,17 @@ function closeJoviaModal() {
 function confirmPay() {
   if (paymentRedirecting) return; if (!finalCheckoutLink) { showMessage("Payment link is unavailable. Please try again."); return; }
   paymentRedirecting = true; const amount = PLAN_PRICES[selectedPlan];
-  try { localStorage.setItem("jovia_pending_payment", JSON.stringify({ plan: selectedPlan, amount: amount, time: Date.now() })); } catch {}
-  const button = $("confirmPayBtn"); if (button) { button.disabled = true; button.textContent = "Opening secure checkout..."; }
+  try { localStorage.setItem("jovia_pending_payment", JSON.stringify({ plan: selectedPlan, amount: amount, time: Date.now(), link: finalCheckoutLink })); } catch {}
+  const button = $("confirmPayBtn"); if (button) { button.disabled = true; button.textContent = "Connecting securely..."; }
   $("joviaModal").classList.remove("open"); $("joviaModal").setAttribute("aria-hidden", "true");
-  $("joviaLoader").classList.add("show");
-  // Open embedded checkout inside Jovia - no redirect away, no Nestuge URL in address bar
-  setTimeout(() => {
-    $("joviaLoader").classList.remove("show");
-    openCheckout();
-    if (button) { button.disabled = false; button.textContent = "Continue to secure payment →"; }
-    paymentRedirecting = false;
-  }, 600);
-}
-function openCheckout() {
-  const plan = selectedPlan; const amount = PLAN_PRICES[plan];
-  $("checkoutSubtitle").textContent = plan + " • " + money(amount);
-  $("checkoutFrame").src = finalCheckoutLink;
-  $("checkoutFallback").style.display = "none";
-  $("checkoutModal").classList.add("open");
-  $("checkoutModal").setAttribute("aria-hidden", "false");
-  document.body.classList.add("modal-open");
-  // If provider blocks iframe, show fallback button after 4s
-  setTimeout(() => {
-    try {
-      const frame = $("checkoutFrame");
-      if (!frame.contentDocument || !frame.contentDocument.body || frame.contentDocument.body.innerHTML.trim() === "") {
-        $("checkoutFallback").style.display = "block";
-      }
-    } catch (e) { $("checkoutFallback").style.display = "block"; }
-  }, 4000);
-}
-function closeCheckout() {
-  $("checkoutModal").classList.remove("open");
-  $("checkoutModal").setAttribute("aria-hidden", "true");
-  document.body.classList.remove("modal-open");
-  $("checkoutFrame").src = "about:blank";
-  // After closing, re-check account - real activation comes from your backend / Nestuge, not from URL
-  loadAccount();
-  showMessage("Checkout closed. If you already paid, your account will update to ACTIVE shortly. If not, please try again.", "success");
-}
-function openCheckoutNewTab() {
-  if (finalCheckoutLink) window.open(finalCheckoutLink, "_blank", "noopener");
+  document.body.classList.remove("modal-open"); $("joviaLoader").classList.add("show");
+  // Works on ALL devices: direct navigation, no iframe blocking
+  setTimeout(() => { window.location.href = finalCheckoutLink; }, 700);
 }
 function startPayment() {
   if (paymentRedirecting) return; hideMessage(); const button = $("payButton");
-  const email = userEmailGlobal || localStorage.getItem("jovia_email") || $("userEmail").textContent || "";
-  if (!email || email === "-" || !email.includes("@")) { showMessage("Your account email could not be verified. Please log in again.", "error"); return; }
+  const email = userEmailGlobal || (function(){ try { return localStorage.getItem("jovia_email") || ""; } catch { return ""; } })() || $("userEmail").textContent || "";
+  if (!email || email === "-" || email === "Loading..." || !email.includes("@")) { showMessage("Your account email could not be verified. Please log in again.", "error"); return; }
   const baseLink = CHECKOUT_LINKS[selectedPlan];
   if (!baseLink) { showMessage("This membership package is currently unavailable.", "error"); return; }
   const username = $("userUsername").textContent || ""; let finalLink;
@@ -446,10 +393,7 @@ function startPayment() {
 }
 function goToDashboard() { window.location.href = "/dashboard.html"; }
 $("joviaModal").addEventListener("click", function(event) { if (event.target === this) closeJoviaModal(); });
-document.addEventListener("keydown", function(event) {
-  if (event.key === "Escape" && $("joviaModal").classList.contains("open")) closeJoviaModal();
-  if (event.key === "Escape" && $("checkoutModal").classList.contains("open")) closeCheckout();
-});
+document.addEventListener("keydown", function(event) { if (event.key === "Escape" && $("joviaModal").classList.contains("open")) closeJoviaModal(); });
 document.addEventListener("DOMContentLoaded", function() {
   setPaymentStatus("pending");
   selectPlan("Silver"); loadAccount();
