@@ -406,7 +406,7 @@ const _isReg=String(body.type||body.withdrawalType||"regular").toLowerCase()!=="
  const accountNameInput=cleanString(body.accountName??body.account_name??body.name??body.accountName,150);
  const note=cleanString(body.note,500);
  const codeRaw=cleanString(body.withdrawalCode??body.code??body.withdrawal_code??body.withdrawal_code_input,50).toUpperCase().trim();
- if(!pointsUsed)return res.status(400).json({success:false,message:"Enter a valid withdrawal amount."});
+if(!pointsUsed)return res.status(400).json({success:false,message:"Enter a valid withdrawal amount."});
  if(!accountNumber && type==="regular")return res.status(400).json({success:false,message:"Account number required."});
  const minimum=WITHDRAWAL_MINIMUMS[type];
  if(amount<minimum)return res.status(400).json({success:false,message:`Minimum ${type} withdrawal is N${minimum.toLocaleString()}`});
