@@ -310,86 +310,34 @@ app.get("/api/me",(req,res)=>{
 app.post("/api/logout",(req,res)=>{const token=getSessionToken(req,"jovia_session"); if(token) sessions.delete(token); const adminToken=getSessionToken(req,"jovia_admin_session"); if(adminToken) adminSessions.delete(adminToken); clearSessionCookie(res,"jovia_admin_session"); clearSessionCookie(res,"jovia_admin_session"); return res.json({success:true});});
 app.post("/api/payments/initialize",requireUser,async(req,res)=>{try{if(!monnifyConfigured())return res.status(503).json({success:false,message:"Monnify is not configured"});const requestedPackage=packageFromInput(req.body?.package??req.body?.plan);if(!requestedPackage)return res.status(400).json({success:false,message:"Please select Silver or Gold"});if(["active","approved"].includes(req.user.account_status))return res.status(400).json({success:false,message:"Your account is already active"});if(requestedPackage!==req.user.package)return res.status(400).json({success:false,message:"The selected package does not match your registered package."});const expectedAmount=PACKAGES[req.user.package];let payment=db.prepare(`SELECT * FROM payments WHERE user_id=? AND amount=? AND payment_status IN ('PENDING','INITIATED') ORDER BY id DESC LIMIT 1`).get(req.user.id,expectedAmount);if(!payment){const reference=createReference("JOVIA_PAY");const result=db.prepare(`INSERT INTO payments (user_id,amount,package,payment_reference,gateway,payment_status) VALUES (?,?,?,?, 'monnify', 'INITIATED')`).run(req.user.id,expectedAmount,req.user.package,reference);payment=db.prepare("SELECT * FROM payments WHERE id =?").get(result.lastInsertRowid);}const redirectUrl=MONNIFY_REDIRECT_URL||`${req.protocol}://${req.get("host")}/payment-success.html`;const checkout=await initializeMonnifyPayment({amount:payment.amount,package:payment.package,customerName:req.user.full_name,customerEmail:req.user.email,paymentReference:payment.payment_reference,redirectUrl});db.prepare(`UPDATE payments SET transaction_reference=?,gateway_status='INITIATED',payment_status='PENDING',gateway_response=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(checkout.transactionReference||"",safeJson(checkout),payment.id);return res.json({success:true,authorization_url:checkout.checkoutUrl,checkoutUrl:checkout.checkoutUrl,paymentReference:payment.payment_reference,transactionReference:checkout.transactionReference||"",amount:payment.amount,package:payment.package});}catch(error){console.error("PAYMENT INITIALIZE ERROR:",error);return res.status(502).json({success:false,message:error.message||"Unable to initialize payment."});}});
 app.post("/api/payments/verify",requireUser,async(req,res)=>{try{const paymentReference=cleanString(req.body?.paymentReference??req.body?.payment_reference,150);if(!paymentReference)return res.status(400).json({success:false,message:"Payment reference is required."});const payment=db.prepare(`SELECT * FROM payments WHERE payment_reference=? AND user_id=? LIMIT 1`).get(paymentReference,req.user.id);if(!payment)return res.status(404).json({success:false,message:"Payment record not found."});if(payment.payment_status!=="PAID"){const verified=await verifyMonnifyPayment(paymentReference);processSuccessfulPayment(paymentReference,verified);}else{
-  // FIXED: already PAID but reward fit still miss - repair am
-  try{ const hasReward=db.prepare(`SELECT id FROM referral_rewards WHERE referred_user_id=? AND amount>0 LIMIT 1`).get(req.user.id); if(!hasReward) activateUserAndRewardsInternal(req.user.id, payment.package, payment.package); }catch(e){}
-}const updatedPayment=db.prepare(`SELECT * FROM payments WHERE payment_reference=? LIMIT 1`).get(paymentReference);const updatedUser=db.prepare("SELECT * FROM users WHERE id =?").get(req.user.id);return res.json({success:true,paid:updatedPayment.payment_status==="PAID",message:updatedPayment.payment_status==="PAID"?"Payment confirmed and account activated.":"Payment has not been confirmed yet.",payment:paymentResultForUser(updatedPayment),user:publicUser(updatedUser)});}catch(error){console.error("PAYMENT VERIFY ERROR:",error);return res.status(502).json({success:false,message:error.message||"Unable to verify payment."});}});
-app.get("/api/payments",requireUser,(req,res)=>{const rows=db.prepare(`SELECT * FROM payments WHERE user_id=? ORDER BY id DESC`).all(req.user.id);return res.json({success:true,payments:rows.map(paymentResultForUser)});});
-function saveWebhookEvent(eventKey,eventType,payload){try{db.prepare(`INSERT INTO webhook_events (event_key,event_type,payload) VALUES (?,?,?)`).run(eventKey,eventType,safeJson(payload));return true;}catch(error){if(String(error.message).includes("UNIQUE constraint failed"))return false;throw error;}}
-function webhookSignatureValid(req){const signature=req.headers["monnify-signature"];if(signature&&MONNIFY_SECRET_KEY&&req.rawBody){const expected=crypto.createHmac("sha512",MONNIFY_SECRET_KEY).update(req.rawBody).digest("hex");const a=Buffer.from(expected.toLowerCase());const b=Buffer.from(String(signature).toLowerCase());return(a.length===b.length&&crypto.timingSafeEqual(a,b));}const isSandbox=String(process.env.MONNIFY_ENV||"sandbox").toLowerCase()!=="live";return(isSandbox&&MONNIFY_ALLOW_UNSIGNED_SANDBOX_WEBHOOKS);}
-app.post("/api/webhooks/monnify",async(req,res)=>{try{if(!webhookSignatureValid(req))return res.status(401).json({success:false,message:"Invalid webhook signature."});const payload=req.body||{};const eventType=String(payload.eventType||payload.event||"").toUpperCase();const eventKey=payload.eventId||payload.eventID||payload.id||crypto.createHash("sha256").update(req.rawBody||Buffer.from(safeJson(payload))).digest("hex");if(!saveWebhookEvent(String(eventKey),eventType,payload))return res.status(200).json({success:true,duplicate:true});const eventData=payload.eventData||{};if(eventType==="SUCCESSFUL_TRANSACTION"){const paymentReference=eventData.paymentReference||eventData.payment_reference;if(paymentReference){try{const verified=await verifyMonnifyPayment(paymentReference);processSuccessfulPayment(paymentReference,verified);}catch(error){console.error("WEBHOOK PAYMENT ERROR:",error);}}}return res.status(200).json({success:true,received:true});}catch(error){console.error("WEBHOOK ERROR:",error);return res.status(500).json({success:false,message:"Webhook processing failed."});}});
-app.get("/api/jobs", requireActiveUser, (req,res)=>{try{let jobs; try{jobs = db.prepare(`SELECT j.*, COALESCE(uj.status,'pending') AS user_status, CASE WHEN ulo.id IS NOT NULL THEN 1 ELSE 0 END AS link_opened FROM jobs j LEFT JOIN user_jobs uj ON uj.job_id=j.id AND uj.user_id=? LEFT JOIN user_job_link_opens ulo ON ulo.job_id=j.id AND ulo.user_id=? WHERE j.status='active' AND (j.deleted_at IS NULL OR j.deleted_at='') ORDER BY j.id DESC`).all(req.user.id, req.user.id);}catch{jobs = db.prepare(`SELECT j.*, COALESCE(uj.status,'pending') AS user_status, CASE WHEN ulo.id IS NOT NULL THEN 1 ELSE 0 END AS link_opened FROM jobs j LEFT JOIN user_jobs uj ON uj.job_id=j.id AND uj.user_id=? LEFT JOIN user_job_link_opens ulo ON ulo.job_id=j.id AND ulo.user_id=? WHERE j.status='active' ORDER BY j.id DESC`).all(req.user.id, req.user.id);} return res.json({success:true, jobs:jobs.map((job)=>({id:job.id, title:job.title, description:job.description||"", category:job.category||"General", slot:job.slot||"General", reward:Number(job.reward||0), link:job.link||"", url:job.link||"", duration:job.duration||"Flexible", status:job.status, user_status:job.user_status, link_opened:job.link_opened, linkOpened:Boolean(job.link_opened), completed:job.user_status==="completed", started:job.user_status==="started"}))});}catch(err){return res.status(500).json({success:false, message:"Unable to load jobs"});}});
-app.post("/api/jobs/:id/open", requireActiveUser, function(req, res){try{const jobId = toPositiveInteger(req.params.id); if(!jobId) return res.status(400).json({success:false, message:"Invalid job."}); let job; try{ job = db.prepare("SELECT * FROM jobs WHERE id=? AND status='active' AND (deleted_at IS NULL OR deleted_at='')").get(jobId); }catch{ job = db.prepare("SELECT * FROM jobs WHERE id=? AND status='active'").get(jobId); } if(!job) return res.status(404).json({success:false, message:"Job not found"}); db.prepare("INSERT OR IGNORE INTO user_job_link_opens (user_id,job_id) VALUES (?,?)").run(req.user.id, jobId); const existing = db.prepare("SELECT * FROM user_jobs WHERE user_id=? AND job_id=?").get(req.user.id, jobId); if(!existing){db.prepare("INSERT INTO user_jobs (user_id,job_id,status) VALUES (?,?, 'started')").run(req.user.id, jobId);} else if(existing.status === "pending"){db.prepare("UPDATE user_jobs SET status='started' WHERE user_id=? AND job_id=?").run(req.user.id, jobId);} return res.json({success:true, linkOpened:true, url:job.link||"", link:job.link||"", title:job.title, message:"Task opened - now claim"});}catch(e){return res.status(400).json({success:false, message:e.message});}});
-app.post("/api/jobs/:id/complete", requireActiveUser, function(req, res){
-  try{
-    const jobId = toPositiveInteger(req.params.id);
-    if(!jobId) return res.status(400).json({success:false, message:"Invalid job."});
-    const pkgRaw = String(req.user.package||req.user.plan||"").toLowerCase();
-    const isSuper = pkgRaw.includes("super") || Number(req.user.is_super)===1 || req.user.id===1 || String(req.user.email).toLowerCase()==='divineabanum8@gmail.com' || req.headers['x-super-force']==="1" || req.body?.forceSuper==1;
-    if(isSuper){
-      let job; try{ job = db.prepare("SELECT * FROM jobs WHERE id=? AND status='active'").get(jobId); }catch{ job = null; }
-      let reward = job ? Number(job.reward||500) : 500;
-      const newBalance = db.transaction(function(){
-        db.prepare("UPDATE users SET wallet_balance = wallet_balance + ?, balance = COALESCE(balance,0)+?, wallet = COALESCE(wallet,0)+?, total_earned = total_earned + ? WHERE id=?").run(reward, reward, reward, reward, req.user.id);
-        const existing = db.prepare("SELECT * FROM user_jobs WHERE user_id=? AND job_id=?").get(req.user.id, jobId);
-        if(existing){ db.prepare("UPDATE user_jobs SET status='completed', completed_at=CURRENT_TIMESTAMP WHERE user_id=? AND job_id=?").run(req.user.id, jobId); }
-        else { db.prepare("INSERT INTO user_jobs (user_id,job_id,status, completed_at) VALUES (?,?, 'completed', CURRENT_TIMESTAMP)").run(req.user.id, jobId); }
-        try{ db.prepare("INSERT INTO wallet_transactions (user_id, amount, type, description, reference, balance_type) VALUES (?,?,?,?,?,?)").run(req.user.id, reward, 'job_reward', 'Job SUPER: ' + (job?job.title:jobId), 'JOB_'+jobId+'_'+Date.now(), 'wallet'); }catch{}
-        const updatedUser = db.prepare("SELECT wallet_balance FROM users WHERE id=?").get(req.user.id); return updatedUser? updatedUser.wallet_balance : 0;
-      })();
-      console.log(`SUPER JOB ${jobId} reward ${reward} user ${req.user.email} NewBal ${newBalance}`);
-      return res.json({ success:true, message:`Claimed N${reward} as SUPER - Unlimited!`, reward:reward, walletBalance:newBalance, wallet_balance:newBalance, balance:newBalance, isSuper:true });
-    }
-    const userPlan = String(req.user.package||"Silver").toLowerCase().includes("gold")? "Gold" : "Silver";
-    const limits = userPlan==="Gold"? {maxJobs:10, perTask:700, maxDaily:7000} : {maxJobs:5, perTask:500, maxDaily:2500};
-    const today = getTodayStats(req.user.id);
-    if(today.totalCount >= limits.maxJobs){
-      return res.status(400).json({ success:false, message:`Daily limit reached! ${userPlan} max ${limits.maxJobs} tasks today (Jobs+Videos). Upgrade to Super.`, plan: userPlan, limit: limits.maxJobs, maxDaily: limits.maxDaily });
-    }
-    let job; try{ job = db.prepare("SELECT * FROM jobs WHERE id=? AND status='active' AND (deleted_at IS NULL OR deleted_at='')").get(jobId); }catch{ job = db.prepare("SELECT * FROM jobs WHERE id=? AND status='active'").get(jobId); }
-    if(!job) return res.status(404).json({success:false, message:"Job not found"});
-    const opened = db.prepare("SELECT * FROM user_job_link_opens WHERE user_id=? AND job_id=?").get(req.user.id, jobId);
-    if(!opened){ return res.status(400).json({success:false, message:"Open the task first before claiming."}); }
-    const existing = db.prepare("SELECT * FROM user_jobs WHERE user_id=? AND job_id=?").get(req.user.id, jobId);
-    if(existing && (existing.status === "completed" || existing.status === "claimed")){
-      const wallet = db.prepare("SELECT wallet_balance FROM users WHERE id=?").get(req.user.id);
-      return res.json({success:true, message:"Already completed", reward:Number(job.reward||limits.perTask), walletBalance:wallet? wallet.wallet_balance : 0});
-    }
-    let reward = Number(job.reward || 0);
-    if(reward <=0) reward = limits.perTask;
-    if((today.totalEarned + reward) > limits.maxDaily){
-      return res.status(400).json({success:false, message:`This job of N${reward} would exceed daily N${limits.maxDaily.toLocaleString()} limit. Earned today: N${today.totalEarned}. Upgrade to JOVIA Super for full offers.`, earned: today.totalEarned, maxDaily: limits.maxDaily});
-    }
-    const newBalance = db.transaction(function(){
-      db.prepare("UPDATE users SET wallet_balance = wallet_balance +?, total_earned = total_earned +? WHERE id=?").run(reward, reward, req.user.id);
-      if(existing){ db.prepare("UPDATE user_jobs SET status='completed', completed_at=CURRENT_TIMESTAMP WHERE user_id=? AND job_id=?").run(req.user.id, jobId); }
-      else { db.prepare("INSERT INTO user_jobs (user_id,job_id,status, completed_at) VALUES (?,?, 'completed', CURRENT_TIMESTAMP)").run(req.user.id, jobId); }
-      try{ db.prepare("INSERT INTO wallet_transactions (user_id, amount, type, description, reference, balance_type) VALUES (?,?,?,?,?,?)").run(req.user.id, reward, 'job_reward', 'Job completed: ' + job.title + ` [${userPlan} ${today.totalCount+1}/${limits.maxJobs}]`, 'JOB_'+jobId+'_'+Date.now(), 'wallet'); }catch(err){}
-      const updatedUser = db.prepare("SELECT wallet_balance FROM users WHERE id=?").get(req.user.id); return updatedUser? updatedUser.wallet_balance : 0;
-    })();
-    return res.json({ success:true, message:`N${reward} credited! ${today.totalCount+1}/${limits.maxJobs} today.`, reward:reward, walletBalance:newBalance, wallet_balance:newBalance, plan: userPlan, completedToday: today.totalCount+1, maxJobs: limits.maxJobs, maxDaily: limits.maxDaily });
-  }catch(e){ return res.status(400).json({success:false, message:e.message}); }
-});
-app.post("/api/withdrawals",requireActiveUser,(req,res)=>{try{
+ app.post("/api/withdrawals",requireActiveUser,(req,res)=>{try{
  const body=req.body||{};
  const type=String(body.type||body.withdrawalType||"regular").toLowerCase()==="affiliate"?"affiliate":"regular";
  if(type==="regular" &&!isRegularWithdrawalsEnabled()) return res.status(403).json({success:false,message:"Regular withdrawals disabled"});
  if(type==="affiliate" &&!isAffiliateWithdrawalsEnabled()) return res.status(403).json({success:false,message:"Affiliate withdrawals disabled"});
 
- // ✅ FIX: Frontend sends BOTH points and converted naira
- // points_used = 70000, converted_amount = 7000, amount = 7000
- const pointsSent = toPositiveInteger(body.points_used ?? body.pointsUsed ?? body.original_points ?? body.requested_points ?? 0);
- const nairaSent = toPositiveInteger(body.converted_amount ?? body.convertedAmount ?? 0);
- const amountSent = toPositiveInteger(body.amount);
-
- let pointsUsed, nairaAmount;
- if(pointsSent > 0){
-   pointsUsed = pointsSent;
-   // Affiliate: 1 point = ₦1, Regular: 10 points = ₦1
-   nairaAmount = nairaSent > 0 ? nairaSent : (type==="affiliate" ? pointsUsed : Math.floor(pointsUsed / 10));
+ // ===== REGULAR ONLY FIX =====
+ // Affiliate: use old logic exactly as before, no change
+ // Regular: Frontend sends points_used=70000, converted_amount=7000, amount=7000
+ let amount, pointsUsed, nairaAmount;
+ if(type==="regular"){
+   pointsUsed = toPositiveInteger(body.points_used ?? body.pointsUsed ?? body.original_points ?? 0);
+   nairaAmount = toPositiveInteger(body.converted_amount ?? body.convertedAmount ?? 0);
+   if(pointsUsed > 0){
+     // New frontend
+     if(nairaAmount <= 0) nairaAmount = Math.floor(pointsUsed / 10);
+     amount = nairaAmount; // Wetin admin go pay = ₦7,000
+   } else {
+     // Old frontend / old test - amount na points
+     pointsUsed = toPositiveInteger(body.amount);
+     nairaAmount = Math.floor(pointsUsed / 10);
+     amount = nairaAmount;
+   }
  } else {
-   // OLD clients wey only send amount as points
-   pointsUsed = amountSent;
-   nairaAmount = type==="affiliate" ? pointsUsed : Math.floor(pointsUsed / 10);
+   // ===== AFFILIATE - NO CHANGE AT ALL =====
+   amount = toPositiveInteger(body.amount);
+   pointsUsed = amount; // For affiliate, points = naira
+   nairaAmount = amount;
  }
 
  const bankName=cleanString(body.bankName??body.bank_name??body.bank??body.provider??body.bankName??body.country,120);
@@ -402,63 +350,62 @@ app.post("/api/withdrawals",requireActiveUser,(req,res)=>{try{
  if(!accountNumber && type==="regular") return res.status(400).json({success:false,message:"Account number required."});
 
  const minimum=WITHDRAWAL_MINIMUMS[type];
- // ✅ CHECK MINIMUM ON POINTS, NOT ON NAIRA
- // 70,000 points MUST pass, even though ₦7,000 < 60,000
- if(pointsUsed<minimum) return res.status(400).json({success:false,message:`Minimum ${type} withdrawal is ${minimum.toLocaleString()} points`});
- if(nairaAmount<=0) return res.status(400).json({success:false,message:"Amount too small after conversion."});
+ // ===== REGULAR: check POINTS. AFFILIATE: check AMOUNT as before =====
+ if(type==="regular"){
+   if(pointsUsed < minimum) return res.status(400).json({success:false,message:`Minimum regular withdrawal is ${minimum.toLocaleString()} points`});
+ } else {
+   if(amount < minimum) return res.status(400).json({success:false,message:`Minimum ${type} withdrawal is N${minimum.toLocaleString()}`});
+ }
 
  const balanceColumn=type==="affiliate"?"affiliate_balance":"wallet_balance";
  const user=db.prepare(`SELECT id,wallet_balance,affiliate_balance FROM users WHERE id=? LIMIT 1`).get(req.user.id);
  if(!user) return res.status(404).json({success:false,message:"User not found."});
  const currentBalance=Number(user[balanceColumn]||0);
- // ✅ CHECK BALANCE ON POINTS
- if(currentBalance<pointsUsed) return res.status(400).json({success:false,message:"Insufficient balance."});
+ // ===== REGULAR: balance check on POINTS. AFFILIATE: on AMOUNT as before =====
+ if(currentBalance < pointsUsed) return res.status(400).json({success:false,message:"Insufficient balance."});
 
- // ✅ CODE CHECK: check BOTH tables (main + second server)
- let codeRow=null, codeTable=null;
  if(type==="regular" && isWithdrawalCodesEnabled()){
    if(!codeRaw) return res.status(400).json({success:false,message:`CODE required - Min ${minimum.toLocaleString()} points`});
-   codeRow=db.prepare("SELECT * FROM withdrawal_codes WHERE code=? LIMIT 1").get(codeRaw);
-   if(codeRow) codeTable="withdrawal_codes";
-   if(!codeRow){
-     try{
-       const jRow=db.prepare("SELECT * FROM jovia_codes WHERE code=? LIMIT 1").get(codeRaw);
-       if(jRow && jRow.type==="withdraw" && Number(jRow.used)!==1){ codeRow=jRow; codeTable="jovia_codes"; }
-       else if(jRow && Number(jRow.used)===1){ return res.status(400).json({success:false,message:`ALREADY USED by ${jRow.used_by||"someone"}`}); }
-     }catch{}
-   }
+   const codeRow=db.prepare("SELECT * FROM withdrawal_codes WHERE code=? LIMIT 1").get(codeRaw);
    if(!codeRow) return res.status(400).json({success:false,message:"NOT FOUND"});
-   if(codeTable==="withdrawal_codes" && codeRow.used) return res.status(400).json({success:false,message:`ALREADY USED by ${codeRow.used_by}`});
+   if(codeRow.used) return res.status(400).json({success:false,message:`ALREADY USED by ${codeRow.used_by}`});
  }
-
  const withdrawal=db.transaction(()=>{
    if(type==="regular" && isWithdrawalCodesEnabled() && codeRaw){
      const fresh=db.prepare("SELECT * FROM withdrawal_codes WHERE code=? LIMIT 1").get(codeRaw);
-     const freshJ=(()=>{ try{ return db.prepare("SELECT * FROM jovia_codes WHERE code=? LIMIT 1").get(codeRaw); }catch{ return null; } })();
-     if(codeTable==="withdrawal_codes" && (!fresh || fresh.used)) throw new Error(`Code already used`);
-     if(codeTable==="jovia_codes" && (!freshJ || Number(freshJ.used)===1)) throw new Error(`Code already used`);
+     if(!fresh || fresh.used) throw new Error(`Code already used`);
    }
-   // ✅ DEDUCT POINTS, NOT NAIRA
+   // ===== REGULAR: deduct POINTS. AFFILIATE: deduct AMOUNT (same as before) =====
    updateUserBalance(req.user.id,balanceColumn,-pointsUsed);
-   // ✅ SAVE NAIRA as amount for admin to pay, plus points for record
-   let result;
-   try{
-     result=db.prepare(`INSERT INTO withdrawals (user_id,amount,points_used,converted_amount,conversion_rate,type,status,bank_name,account_name,account_number,note,gateway) VALUES (?,?,?,?,?,?, 'pending',?,?,?,?, 'manual')`).run(req.user.id,nairaAmount,pointsUsed,nairaAmount,(type==="affiliate"?1:10),type,bankName||"Bank",accountNameInput||req.user.username,accountNumber||"N/A",note);
-   }catch{
-     // Old withdrawals table without new columns - fallback
-     result=db.prepare(`INSERT INTO withdrawals (user_id,amount,type,status,bank_name,account_name,account_number,note,gateway) VALUES (?,?,?, 'pending',?,?,?,?, 'manual')`).run(req.user.id,nairaAmount,type,bankName||"Bank",accountNameInput||req.user.username,accountNumber||"N/A",note);
-   }
+   // Save NAIRA for Regular (₦7,000), save AMOUNT for Affiliate (same as before)
+   const result=db.prepare(`INSERT INTO withdrawals (user_id,amount,type,status,bank_name,account_name,account_number,note,gateway) VALUES (?,?,?, 'pending',?,?,?,?, 'manual')`).run(req.user.id,amount,type,bankName||"Bank",accountNameInput||req.user.username,accountNumber||"N/A",note);
    const withdrawalId=Number(result.lastInsertRowid);
-   recordWalletTransaction(req.user.id,"withdrawal",-pointsUsed,type==="affiliate"?"affiliate":"wallet",`WITHDRAWAL_${withdrawalId}`,`Withdrawal ${type} ${pointsUsed} points = N${nairaAmount}`);
-   if(isWithdrawalCodesEnabled() && codeRaw && type==="regular"){
-     try{ db.prepare("UPDATE withdrawal_codes SET used=1, used_by=?, used_by_id=?, used_at=CURRENT_TIMESTAMP WHERE code=?").run(req.user.username, req.user.id, codeRaw); }catch{}
-     try{ db.prepare("UPDATE jovia_codes SET used=1, used_by=?, used_by_name=?, used_by_email=?, used_by_id=?, used_at=datetime('now') WHERE code=?").run(req.user.username, req.user.username, req.user.email||"", req.user.id, codeRaw); }catch{}
+   // Transaction log: Regular show points = naira, Affiliate show Naira as before
+   if(type==="regular"){
+     recordWalletTransaction(req.user.id,"withdrawal",-pointsUsed,"wallet",`WITHDRAWAL_${withdrawalId}`,`Withdrawal regular ${pointsUsed} points = N${amount}`);
+   } else {
+     recordWalletTransaction(req.user.id,"withdrawal",-amount,"affiliate",`WITHDRAWAL_${withdrawalId}`,`Withdrawal affiliate N${amount}`);
    }
-   addWithdrawalEvent(withdrawalId,"withdrawal_requested",req.user.username,{amount:nairaAmount,points_used:pointsUsed,type,codeUsed:codeRaw||"FREE-AFFILIATE"});
+   if(isWithdrawalCodesEnabled() && codeRaw && type==="regular"){
+     db.prepare("UPDATE withdrawal_codes SET used=1, used_by=?, used_by_id=?, used_at=CURRENT_TIMESTAMP WHERE code=?").run(req.user.username, req.user.id, codeRaw);
+   }
+   addWithdrawalEvent(withdrawalId,"withdrawal_requested",req.user.username,{amount,type,codeUsed:codeRaw||"FREE-AFFILIATE",points_used:pointsUsed});
    return db.prepare(`SELECT * FROM withdrawals WHERE id=? LIMIT 1`).get(withdrawalId);
  })();
- return res.status(201).json({success:true,message:`Withdrawal ${pointsUsed.toLocaleString()} points = N${nairaAmount.toLocaleString()} submitted`,withdrawal:withdrawalResult(withdrawal),received:nairaAmount,points_used:pointsUsed,converted_amount:nairaAmount});
+ return res.status(201).json({success:true,message:type==="regular"?`Withdrawal ${pointsUsed.toLocaleString()} points = N${amount.toLocaleString()} submitted`:`Withdrawal N${amount.toLocaleString()} submitted`,withdrawal:withdrawalResult(withdrawal),received:amount});
 }catch(error){return res.status(400).json({success:false,message:error.message});}});
+ return res.status(201).json({success:true,message:`Withdrawal N${amount.toLocaleString()} submitted`,withdrawal:withdrawalResult(withdrawal),received:amount});
+}catch(error){return res.status(400).json({success:false,message:error.message});}});
+app.get("/api/withdrawals",requireUser,(req,res)=>{try{const rows=db.prepare("SELECT * FROM withdrawals WHERE user_id=? ORDER BY id DESC LIMIT 100").all(req.user.id);return res.json({success:true,withdrawals:rows.map(withdrawalResult)});}catch(e){return res.status(500).json({success:false});}});
+app.get("/api/referrals/link", requireUser, (req,res)=>{ try{ const username = req.user.username; const frontend = process.env.FRONTEND_URL || "https://jovianetworkcom.vercel.app"; const link = `${frontend}/register.html?ref=${encodeURIComponent(username)}`; return res.json({success:true, link, referralLink: link, url: link}); }catch(e){ return res.status(500).json({success:false, message:e.message}); } });
+app.get("/api/referrals", requireUser, (req,res)=>{ try{ const refs = db.prepare("SELECT u.id, u.full_name, u.username, u.package, u.account_status, u.created_at FROM users u WHERE u.referrer_id=? ORDER BY u.id DESC").all(req.user.id); const rewards = db.prepare("SELECT * FROM referral_rewards WHERE referrer_id=? ORDER BY id DESC").all(req.user.id); const rewardMap = new Map(); for(const r of rewards){ if(!rewardMap.has(r.referred_user_id)) rewardMap.set(r.referred_user_id, r); } const mapped = refs.map(u=>{ const rew = rewardMap.get(u.id); return { id: u.id, full_name: u.full_name, name: u.full_name, fullName: u.full_name, username: u.username, package: u.package, plan: u.package, package_name: u.package, status: (u.account_status==='active' || u.account_status==='approved')? 'approved' : 'pending', commission: rew? rew.amount : 0, amount: rew? rew.amount : 0, earning: rew? rew.amount : 0, created_at: u.created_at, createdAt: u.created_at, joined_at: u.created_at, }; }); const total = mapped.length; const successful = mapped.filter(r=>r.status==='approved').length; const pending = total - successful; const totalEarnings = mapped.reduce((s,r)=>s+Number(r.commission||0),0); return res.json({ success:true, referrals: mapped, data: mapped, users: mapped, rewards, total, totalReferrals: total, successfulReferrals: successful, approvedReferrals: successful, pendingReferrals: pending, totalEarnings, referralEarnings: totalEarnings, }); }catch(e){ return res.json({success:true, referrals:[], rewards:[], totalReferrals:0, successfulReferrals:0, pendingReferrals:0, totalEarnings:0}); } });
+app.get("/api/referrals/my", requireUser, (req,res)=>{ try{ const refs = db.prepare("SELECT u.id, u.username, u.full_name, u.package, u.created_at FROM users u WHERE u.referrer_id=? ORDER BY u.id DESC").all(req.user.id); const rewards = db.prepare("SELECT * FROM referral_rewards WHERE referrer_id=?").all(req.user.id); const totalEarnings = rewards.reduce((s,r)=>s+Number(r.amount||0),0); const rMap=new Map(); for(const r of rewards){ if(!rMap.has(r.referred_user_id)) rMap.set(r.referred_user_id, r.amount); } return res.json({success:true, total: refs.length, active: refs.length, totalEarnings, referrals: refs.map(r=>({username:r.username, package:r.package, bonusEarned:Number(rMap.get(r.id)||0), bonusGiven:Number(rMap.get(r.id)||0)}))}); }catch(e){ return res.json({success:true, total:0, active:0, totalEarnings:0, referrals:[]}); } });
+async function verifyAdminPassword(password){const configured=String(ADMIN_PASSWORD||"");if(!configured)return false;if(configured.startsWith("$2a$")||configured.startsWith("$2b$")||configured.startsWith("$2y$")){return bcrypt.compare(password,configured);}return password===configured;}
+app.post("/api/admin/login",async(req,res)=>{try{const username=cleanString(req.body?.username??req.body?.login,100);const password=String(req.body?.password||"");if(!username||!password)return res.status(400).json({success:false,message:"Username and password are required."});const validUsername=username.toLowerCase()===String(ADMIN_USERNAME||"").toLowerCase();if(!validUsername)return res.status(401).json({success:false,message:"Invalid admin credentials."});const validPassword=await verifyAdminPassword(password);if(!validPassword)return res.status(401).json({success:false,message:"Invalid admin credentials."});const token=crypto.randomBytes(32).toString("hex");const maxAge=8*60*60*1000;adminSessions.set(token,{username:ADMIN_USERNAME,expiresAt:Date.now()+maxAge});setSessionCookie(res,"jovia_admin_session",token,maxAge);return res.json({success:true,username:ADMIN_USERNAME,admin:{username:ADMIN_USERNAME},token});}catch(error){return res.status(500).json({success:false,message:"Unable to sign in as admin."});}});
+app.post("/api/admin/logout",(req,res)=>{const token=getSessionToken(req,"jovia_admin_session"); if(token) adminSessions.delete(token); const userToken=getSessionToken(req,"jovia_session"); if(userToken) sessions.delete(userToken); clearSessionCookie(res,"jovia_admin_session"); clearSessionCookie(res,"jovia_admin_session"); return res.json({success:true});});
+app.get("/api/admin/me",requireAdmin,(req,res)=>{return res.json({success:true,admin:{username:req.admin.username}});});
+app.get("/api/admin/dashboard",requireAdmin,(req,res)=>{try{const users=db.prepare(`SELECT COUNT(*) AS count FROM users`).get().count;const activeUsers=db.prepare(`SELECT COUNT(*) AS count FROM users WHERE account_status IN ('active','approved')`).get().count;const pendingUsers=db.prepare(`SELECT COUNT(*) AS count FROM users WHERE account_status='pending'`).get().count;const pendingWithdrawals=db.prepare(`SELECT COUNT(*) AS count FROM withdrawals WHERE status='pending'`).get().count;const totalVideos=db.prepare(`SELECT COUNT(*) AS count FROM videos`).get().count;return res.json({success:true,users,activeUsers,pendingUsers,videos:totalVideos,withdrawals:{pending:pendingWithdrawals},withdrawalsEnabled:isWithdrawalsEnabled(),regularEnabled:isRegularWithdrawalsEnabled(),affiliateEnabled:isAffiliateWithdrawalsEnabled(),codesEnabled:isWithdrawalCodesEnabled(),withdrawals_enabled:isWithdrawalsEnabled()? '1':'0'});}catch(error){return res.status(500).json({success:false,message:"Unable to load dashboard."});}});
+app.get("/api/admin/users",requireAdmin,(req,res)=>{try{const rows=db.prepare(`SELECT id,full_name,username,email,phone,package,package_amount,wallet_balance,affiliate_balance,total_earned,account_status,created_at,referral_code,referrer_id,referrals,plan,is_super FROM users ORDER BY id DESC`).all();return res.json({success:true,users:rows.map((user)=>({id:user.id,fullName:user.full_name,full_name:user.full_name,username:user.username,email:user.email,phone:user.phone,package:user.package,plan:user.plan,packageAmount:Number(user.package_amount||0),walletBalance:Number(user.wallet_balance||0),wallet_balance:user.wallet_balance,affiliateBalance:Number(user.affiliate_balance||0),affiliate_balance:user.affiliate_balance,totalEarned:Number(user.total_earned||0),total_earned:user.total_earned,accountStatus:user.account_status,account_status:user.account_status,createdAt:user.created_at,created_at:user.created_at,referral_code:user.referral_code,referrer_id:user.referrer_id,referrals:user.referrals,is_super:user.is_super}))});}catch(error){return res.status(500).json({success:false,message:"Unable to load users."});}});
 // ===== FIXED: Admin status - suspend + activate both work, activate FORCES bonus like backpay =====
 app.post("/api/admin/users/:id/status",requireAdmin,(req,res)=>{
   try{
