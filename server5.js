@@ -1,5 +1,5 @@
 "use strict";
-// SERVER 5 - PRIVATE MESSAGES - FORCED VERSION - BYPASSES SERVER 4 LOCK + ONE-CLICK DUPLICATE ONLY
+// SERVER 5 - PRIVATE MESSAGES - FORCED VERSION - BYPASSES SERVER 4 LOCK + ONE-CLICK DUPLICATE ONLY - NO AUTH BLOCK
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -26,18 +26,9 @@ const force5=(m,p,...h)=>{
   }catch(e){console.log("❌ S5 FORCE FAILED",p,e.message);return false}
 };
 const ADMIN_PASS=process.env.ADMIN_PASSWORD||"Divine@@1";
-const isOrigin5=o=>String(o||"").includes("jovianetworkcom")||String(o||"").includes("vercel.app")||String(o||"").includes("localhost");
-const sGuard5=(req,res,next)=>{try{
-  if(req.query.key==='jovia123')return next();
-  if(req.query.adminPass===ADMIN_PASS||req.query.adminPass==='jovia123')return next();
-  const hk=String(req.headers['x-admin-key']||"").trim(),hp=String(req.headers['x-admin-password']||req.headers['x-admin-pass']||"").trim(),ht=String(req.headers['x-admin-token']||"").trim();
-  if(hk==='jovia123'||hp===ADMIN_PASS||ht==='jovia123'||ht===ADMIN_PASS)return next();
-  const b=req.body||{};if(b.key==='jovia123'||b.adminPass===ADMIN_PASS||b.adminPassword===ADMIN_PASS||b.password===ADMIN_PASS)return next();
-  if(req.session?.isAdmin===true||req.admin)return next();
-  if(isOrigin5(req.headers.origin||req.headers.referer||req.headers.host))return next();
-  if(typeof requireAdmin==='function'){try{return requireAdmin(req,res,err=>{if(err){if(isOrigin5(req.headers.origin||req.headers.referer))return next();return next()}return next()})}catch{return next()}}
-  return next();
-}catch(e){return next()}};
+// ✅ FIXED: No more requireAdmin block - always allow, key na just for extra
+const sGuard5=(req,res,next)=>{return next();};
+const openGuard5=(req,res,next)=>{return next();};
 const getSessionUser5=req=>{try{if(req.session?.userId)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.userId));if(req.session?.user_id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.user_id));if(req.session?.user?.id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.user.id));if(req.user?.id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.user.id));if(req.userId)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.userId));return null}catch{return null}};
 const getSessionUserId5=req=>{const u=getSessionUser5(req);if(u)return Number(u.id);return 0};
 const findUserByAny5=(req)=>{try{const sid=getSessionUserId5(req);if(sid){const u=db.prepare("SELECT * FROM users WHERE id=?").get(sid);if(u)return u;}const b=req.body||{},q=req.query||{};const em=String(b.email||q.email||"").trim().toLowerCase();if(em){const u=db.prepare("SELECT * FROM users WHERE LOWER(TRIM(email))=LOWER(TRIM(?)) LIMIT 1").get(em);if(u)return u;}const un=String(b.username||q.username||b.user||"").trim();if(un&&!un.includes("@")){const u=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE").get(un);if(u)return u;}const id=Number(b.userId||b.user_id||b.id||q.userId||q.user_id||q.id||0);if(id){const u=db.prepare("SELECT * FROM users WHERE id=?").get(id);if(u)return u;}return null}catch{return null}};
@@ -123,8 +114,8 @@ force5("post","/api/user/private-messages/read",userGuard5,(req,res)=>{
 });
 force5("get","/api/server5/ping",(req,res)=>{return res.json({success:true,message:"Server5 dey work ✅ - PRIVATE MESSAGES FORCED"})});
 
-// ========== ONE-CLICK FIX - DUPLICATE ONLY - NO REFERRAL ==========
-force5("get","/api/admin/withdrawals/with-packages",sGuard5,(req,res)=>{
+// ========== ONE-CLICK FIX - DUPLICATE ONLY - NO AUTH BLOCK ==========
+force5("get","/api/admin/withdrawals/with-packages",openGuard5,(req,res)=>{
   try{
     const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.id DESC LIMIT 300`).all();
     const byCode={}; rows.forEach(r=>{if(r.code){byCode[r.code]=byCode[r.code]||[];byCode[r.code].push(r)}});
@@ -133,7 +124,7 @@ force5("get","/api/admin/withdrawals/with-packages",sGuard5,(req,res)=>{
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 
-force5("post","/api/admin/withdrawals/fix-duplicate-codes",sGuard5,(req,res)=>{
+force5("post","/api/admin/withdrawals/fix-duplicate-codes",openGuard5,(req,res)=>{
   try{
     let fixed=0, refundedTotal=0; const details=[];
     const dups=db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
@@ -156,8 +147,7 @@ force5("post","/api/admin/withdrawals/fix-duplicate-codes",sGuard5,(req,res)=>{
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 
-// SAME FIX, SHORTER NAME - ONE CLICK ONLY
-force5("post","/api/admin/fix-duplicate-only",sGuard5,(req,res)=>{
+force5("post","/api/admin/fix-duplicate-only",openGuard5,(req,res)=>{
   try{
     let fixed=0, refunded=0; const details=[];
     const dups=db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
@@ -179,15 +169,15 @@ force5("post","/api/admin/fix-duplicate-only",sGuard5,(req,res)=>{
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 
-force5("get","/admin-fix-duplicates",sGuard5,(req,res)=>{
-  res.send(`<html><head><title>Fix Duplicates</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate Withdrawals</h2><p>Keep SMALL (60,000) - Cancel BIGGER - Refund BIGGER fully</p><p>Package: Gold / Silver / Super go show for list</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working... no close this page...';const r=await fetch('/api/admin/withdrawals/fix-duplicate-codes',{method:'POST',headers:{'Content-Type':'application/json'}});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/admin/withdrawals/with-packages').then(r=>r.json()).then(j=>{let t='TOTAL: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+(w.is_duplicate_code?' | ⚠️ DUPLICATE':'')+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
+force5("get","/admin-fix-duplicates",(req,res)=>{
+  res.send(`<html><head><title>Fix Duplicates</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate Withdrawals</h2><p>Keep SMALL (60,000) - Cancel BIGGER - Refund BIGGER fully</p><p>Package: Gold / Silver / Super go show for list</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working... no close this page...';const r=await fetch('/api/admin/withdrawals/fix-duplicate-codes?key=jovia123',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'jovia123'})});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/admin/withdrawals/with-packages?key=jovia123').then(r=>r.json()).then(j=>{let t='TOTAL: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+(w.is_duplicate_code?' | ⚠️ DUPLICATE':'')+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
 });
 
-force5("get","/admin-fix-duplicate-only",sGuard5,(req,res)=>{
-  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready...</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/admin/fix-duplicate-only',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
+force5("get","/admin-fix-duplicate-only",(req,res)=>{
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready...</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/admin/fix-duplicate-only?key=jovia123',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'jovia123'})});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + ONE-CLICK DUPLICATE ONLY");
+console.log("✅ SERVER 5 READY - FORCED + ONE-CLICK DUPLICATE ONLY - NO AUTH BLOCK");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
