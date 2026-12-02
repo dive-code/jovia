@@ -2,7 +2,7 @@
 // SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 + V4 + V5 + V5-B - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
 // V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
 // V5: SUMMARY - PACKAGE + TOTAL PENDING AMOUNT
-// V5-B: GOLD + SILVER NAMES ONLY
+// V5-B: GOLD + SILVER NAMES ONLY - FIXED: withdrawals username column
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -42,14 +42,40 @@ const notify5=(uid,title,msg)=>{try{db.prepare("INSERT INTO notifications (user_
 try{db.exec(`CREATE TABLE IF NOT EXISTS private_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER, sender_role TEXT DEFAULT 'admin', receiver_id INTEGER, user_id INTEGER, title TEXT DEFAULT '', message TEXT, is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`)}catch{}
 try{const c=db.prepare("PRAGMA table_info(private_messages)").all().map(x=>x.name);if(!c.includes("user_id"))db.exec("ALTER TABLE private_messages ADD COLUMN user_id INTEGER");if(!c.includes("title"))db.exec("ALTER TABLE private_messages ADD COLUMN title TEXT DEFAULT ''");if(!c.includes("is_read"))db.exec("ALTER TABLE private_messages ADD COLUMN is_read INTEGER DEFAULT 0");}catch{}
 
-// ---------- WITHDRAWALS CODE TRACKING ----------
+// ---------- WITHDRAWALS CODE TRACKING - FIXED MIGRATION ----------
 try{
   db.exec(`CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, email TEXT, amount INTEGER DEFAULT 0, points_used INTEGER DEFAULT 0, converted_amount INTEGER DEFAULT 0, conversion_rate INTEGER DEFAULT 10, withdrawal_type TEXT DEFAULT 'affiliate', type TEXT DEFAULT 'affiliate', country TEXT DEFAULT 'Nigeria', method TEXT DEFAULT 'BANK', bank_name TEXT DEFAULT '', account_name TEXT DEFAULT '', account_number TEXT DEFAULT '', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now')), code TEXT DEFAULT '', duplicate_of INTEGER DEFAULT 0, cancel_reason TEXT DEFAULT '')`);
-  const wc=db.prepare("PRAGMA table_info(withdrawals)").all().map(x=>x.name);
-  if(!wc.includes("code")) db.exec("ALTER TABLE withdrawals ADD COLUMN code TEXT DEFAULT ''");
-  if(!wc.includes("duplicate_of")) db.exec("ALTER TABLE withdrawals ADD COLUMN duplicate_of INTEGER DEFAULT 0");
-  if(!wc.includes("cancel_reason")) db.exec("ALTER TABLE withdrawals ADD COLUMN cancel_reason TEXT DEFAULT ''");
-  if(!wc.includes("points_used")) db.exec("ALTER TABLE withdrawals ADD COLUMN points_used INTEGER DEFAULT 0");
+  // FIX: old production table may miss username/email etc - add them if missing
+  const wc0=db.prepare("PRAGMA table_info(withdrawals)").all().map(x=>x.name);
+  const needCols={
+    user_id:"INTEGER DEFAULT 0",
+    username:"TEXT DEFAULT ''",
+    email:"TEXT DEFAULT ''",
+    amount:"INTEGER DEFAULT 0",
+    points_used:"INTEGER DEFAULT 0",
+    converted_amount:"INTEGER DEFAULT 0",
+    conversion_rate:"INTEGER DEFAULT 10",
+    withdrawal_type:"TEXT DEFAULT 'affiliate'",
+    type:"TEXT DEFAULT 'affiliate'",
+    country:"TEXT DEFAULT 'Nigeria'",
+    method:"TEXT DEFAULT 'BANK'",
+    bank_name:"TEXT DEFAULT ''",
+    account_name:"TEXT DEFAULT ''",
+    account_number:"TEXT DEFAULT ''",
+    status:"TEXT DEFAULT 'pending'",
+    created_at:"TEXT DEFAULT (datetime('now'))",
+    code:"TEXT DEFAULT ''",
+    duplicate_of:"INTEGER DEFAULT 0",
+    cancel_reason:"TEXT DEFAULT ''"
+  };
+  for(const col in needCols){
+    if(!wc0.includes(col)){
+      try{ db.exec(`ALTER TABLE withdrawals ADD COLUMN ${col} ${needCols[col]}`); console.log("✅ withdrawals added missing column:",col); }catch(e){ console.log("withdrawals add col fail",col,e.message); }
+    }
+  }
+  // Backfill username from users where withdrawals.username empty
+  try{ db.exec(`UPDATE withdrawals SET username=(SELECT username FROM users WHERE users.id=withdrawals.user_id) WHERE (username IS NULL OR TRIM(username)='') AND user_id IS NOT NULL`); }catch{}
+  try{ db.exec(`UPDATE withdrawals SET email=(SELECT email FROM users WHERE users.id=withdrawals.user_id) WHERE (email IS NULL OR TRIM(email)='') AND user_id IS NOT NULL`); }catch{}
 }catch(e){console.log("withdrawals migrate",e.message)}
 
 // ========== 🔥 AUTO V3 - BY PERSON + BY CODE + V4 REFUND FIX ==========
@@ -59,9 +85,6 @@ function _prep5(){
   try{if(typeof _origPrepare5==="function") return _origPrepare5;}catch{}
   return db.prepare.bind(db);
 }
-// 🔥 V4 FIXED CLASSIFICATION - no rely on withdrawal_type alone
-// If points_used (60) < amount (6000) => na WALLET bug, even if DB say affiliate
-// If points_used == amount (6000 == 6000) => na true AFFILIATE
 function _isTrueAffiliate5(c){
   const t = String(c.withdrawal_type||c.type||"").toLowerCase();
   const pts = Number(c.points_used||0);
@@ -142,7 +165,7 @@ function isCodeAlreadyUsed5(code){
 global.isCodeAlreadyUsed5=isCodeAlreadyUsed5;
 global.autoFixDuplicates5=autoFixDuplicates5;
 
-// WRAP db.prepare: moment ANY server insert new withdrawal, auto-fix run at once
+// WRAP db.prepare
 try{
   if(db && typeof db.prepare==="function" && !db.__autoWrapped5){
     _origPrepare5=db.prepare.bind(db);
@@ -271,7 +294,7 @@ force5("post","/api/withdrawals/create-with-code-check",(req,res)=>{
 force5("get","/api/admin/withdrawals/with-packages",openGuard5,(req,res)=>{
   try{
     autoFixDuplicates5();
-    const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
+    const rows=db.prepare(`SELECT w.id, w.user_id, COALESCE(u.username,w.username) as username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
     const withFlag=rows.map(r=>{const p=String(r.package||"Silver").toUpperCase();return{...r,package:p.includes("SUPER")?"Super":p.includes("GOLD")?"Gold":"Silver",is_duplicate_code:false,same_code_count:1}});
     return res.json({success:true,total:rows.length,withdrawals:withFlag});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
@@ -279,7 +302,7 @@ force5("get","/api/admin/withdrawals/with-packages",openGuard5,(req,res)=>{
 force5("get","/api/fix-v2/list-clean",(req,res)=>{
   try{
     autoFixDuplicates5();
-    const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.code, w.withdrawal_type, w.status, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
+    const rows=db.prepare(`SELECT w.id, w.user_id, COALESCE(u.username,w.username) as username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.code, w.withdrawal_type, w.status, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
     return res.json({success:true,total:rows.length,withdrawals:rows,message:"Only pending dey show - bigger duplicates don auto-refund and hide"});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
@@ -299,9 +322,9 @@ force5("post","/api/fix-v3/fix",(req,res)=>{
 force5("get","/api/fix-v3/debug",(req,res)=>{
   try{
     const prep=_prep5();
-    const pending=prep(`SELECT id,user_id,username,amount,points_used,code,status,created_at FROM withdrawals WHERE status='pending' ORDER BY user_id, amount ASC LIMIT 100`).all();
-    const byUser=prep(`SELECT user_id, username, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(code) as codes FROM withdrawals WHERE status='pending' GROUP BY user_id HAVING COUNT(*)>1`).all();
-    const byCode=prep(`SELECT UPPER(TRIM(code)) as code, COUNT(*) as cnt, GROUP_CONCAT(username) as users, GROUP_CONCAT(amount) as amounts FROM withdrawals WHERE status='pending' AND code!='' GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all();
+    const pending=prep(`SELECT w.id,w.user_id,COALESCE(u.username,w.username) as username,w.amount,w.points_used,w.code,w.status,w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.user_id, w.amount ASC LIMIT 100`).all();
+    const byUser=prep(`SELECT user_id, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(code) as codes FROM withdrawals WHERE status='pending' GROUP BY user_id HAVING COUNT(*)>1`).all();
+    const byCode=prep(`SELECT UPPER(TRIM(code)) as code, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts FROM withdrawals WHERE status='pending' AND code!='' GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all();
     return res.json({success:true,total_pending:pending.length,pending,duplicate_by_person:byUser,duplicate_by_code:byCode});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
@@ -326,11 +349,10 @@ force5("get","/api/fix-v4/debug-all",(req,res)=>{
     let cols=[]; try{cols=prep(`PRAGMA table_info(withdrawals)`).all()}catch{}
     let byStatus=[]; try{byStatus=prep(`SELECT status, COUNT(*) as cnt FROM withdrawals GROUP BY status`).all()}catch(e){byStatus=[{error:e.message}]}
     let total=0; try{total=prep(`SELECT COUNT(*) as c FROM withdrawals`).get().c}catch{}
-    let sample=[]; try{sample=prep(`SELECT id,user_id,username,email,amount,points_used,code,status,created_at,withdrawal_type FROM withdrawals ORDER BY id DESC LIMIT 30`).all()}catch(e){sample=[{error:e.message}]}
-    let byUsername=[]; try{byUsername=prep(`SELECT username, COUNT(*) as cnt, GROUP_CONCAT(id) as ids, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses, GROUP_CONCAT(code) as codes FROM withdrawals GROUP BY LOWER(TRIM(username)) HAVING COUNT(*)>1 ORDER BY cnt DESC LIMIT 20`).all()}catch{}
-    let byUserId=[]; try{byUserId=prep(`SELECT user_id, username, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1`).all()}catch{}
-    let byCode=[]; try{byCode=prep(`SELECT UPPER(TRIM(code)) as code, COUNT(*) as cnt, GROUP_CONCAT(username) as users, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE code!='' AND code IS NOT NULL GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all()}catch{}
-    return res.json({success:true,tables,withdrawals_columns:cols,total_withdrawals:total,by_status:byStatus,sample_last_30:sample,duplicate_by_username:byUsername,duplicate_by_user_id:byUserId,duplicate_by_code:byCode});
+    let sample=[]; try{sample=prep(`SELECT w.id,w.user_id,COALESCE(u.username,w.username) as username,w.email,w.amount,w.points_used,w.code,w.status,w.created_at,w.withdrawal_type FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.id DESC LIMIT 30`).all()}catch(e){sample=[{error:e.message}]}
+    let byUserId=[]; try{byUserId=prep(`SELECT user_id, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1`).all()}catch{}
+    let byCode=[]; try{byCode=prep(`SELECT UPPER(TRIM(code)) as code, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE code!='' AND code IS NOT NULL GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all()}catch{}
+    return res.json({success:true,tables,withdrawals_columns:cols,total_withdrawals:total,by_status:byStatus,sample_last_30:sample,duplicate_by_user_id:byUserId,duplicate_by_code:byCode});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("get","/api/fix-v4/list-under-refund",(req,res)=>{
@@ -379,19 +401,6 @@ function autoFixV4(){
     const prep=_prep5();
     let fixed=0, refunded=0; const details=[];
     const ACTIVE=`(LOWER(TRIM(status)) IN ('pending','awaiting','processing','requested','approved','waiting','in_progress'))`;
-    try{
-      const groups=prep(`SELECT LOWER(TRIM(username)) as keyname FROM withdrawals WHERE ${ACTIVE} AND username!='' AND username IS NOT NULL GROUP BY LOWER(TRIM(username)) HAVING COUNT(*)>1`).all();
-      for(const g of groups){
-        const rows=prep(`SELECT * FROM withdrawals WHERE LOWER(TRIM(username))=? AND ${ACTIVE} ORDER BY amount ASC, id ASC`).all(g.keyname);
-        if(rows.length<=1) continue;
-        const keep=rows[0];
-        for(const c of rows.slice(1)){
-          const amt=_cancelBigger5(prep, keep, c, 'AUTO V4 - Same username 2 withdrawals - bigger cancelled');
-          fixed++; refunded+=Number(amt||0);
-          details.push({type:"BY_USERNAME",user:keep.username,withdrawal_type:c.withdrawal_type,kept:'₦'+keep.amount+' #'+keep.id,cancelled:'₦'+c.amount+' #'+c.id,refunded:amt});
-        }
-      }
-    }catch(e){console.log("V4 username",e.message)}
     try{
       const groups=prep(`SELECT user_id FROM withdrawals WHERE ${ACTIVE} AND user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1`).all();
       for(const g of groups){
@@ -451,7 +460,7 @@ force5("get","/api/fix-v5/summary",(req,res)=>{
     try{
       const cols=prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
       const pkgCol = cols.includes("package") ? "u.package" : cols.includes("plan") ? "u.plan" : "'Silver'";
-      list=prep(`SELECT w.id, w.user_id, w.username, ${pkgCol} as package, w.amount, w.points_used, w.code, w.status, w.bank_name, w.account_name, w.account_number, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' ORDER BY w.id DESC LIMIT 200`).all();
+      list=prep(`SELECT w.id, w.user_id, COALESCE(u.username,w.username) as username, ${pkgCol} as package, w.amount, w.points_used, w.code, w.status, w.bank_name, w.account_name, w.account_number, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' ORDER BY w.id DESC LIMIT 200`).all();
       list=list.map(r=>{const p=String(r.package||"Silver").toUpperCase(); return {...r, package: p.includes("SUPER")?"Super":p.includes("GOLD")?"Gold":p.includes("SILVER")?"Silver":(r.package||"Silver")}});
     }catch(e){list=[{error:e.message}]}
     return res.json({success:true,
@@ -467,46 +476,53 @@ force5("get","/admin-summary-v5",(req,res)=>{
   res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">💰 TOTAL PENDING TO PAY</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/summary').then(r=>r.json()).then(j=>{let t='TOTAL PENDING: '+j.total_pending_count+' people\\nTOTAL AMOUNT TO PAY: ₦'+Number(j.total_pending_amount).toLocaleString()+'\\n\\nTOTAL PAID: '+j.total_paid_count+' | ₦'+Number(j.total_paid_amount).toLocaleString()+'\\nTOTAL ALL: '+j.total_all_count+' | ₦'+Number(j.total_all_amount).toLocaleString()+'\\n\\n--- BY PACKAGE ---\\n';(j.by_package||[]).forEach(p=>{t+=p.pkg+' : '+p.cnt+' people | ₦'+Number(p.total).toLocaleString()+'\\n'});t+='\\n--- LIST (Pending) ---\\n';(j.pending_list||[]).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+'\\n'});document.getElementById('o').innerText=t;});</script></body></html>`);
 });
 
-// ===== V5-B - GOLD + SILVER NAMES ONLY =====
+// ===== V5-B - GOLD + SILVER NAMES ONLY - SAFE VERSION =====
 force5("get","/api/fix-v5/gold-silver",(req,res)=>{
   try{
     const prep=_prep5();
-    let rows=[];
-    let usedQuery = "";
-    let err1 = "";
-    try{
-      const cols=prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
-      const pkgCol = cols.includes("package") ? "u.package" : cols.includes("plan") ? "u.plan" : cols.includes("membership") ? "u.membership" : cols.includes("tier") ? "u.tier" : "'Silver'";
-      usedQuery = "join-users-package";
-      rows=prep(`SELECT w.id, w.user_id, w.username, ${pkgCol} as package, w.amount, w.code, w.status, w.bank_name, w.account_name, w.account_number, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' ORDER BY w.id DESC LIMIT 200`).all();
-    }catch(e){ err1 = e.message; }
-    if(!rows || rows.length===0){
-      try{
-        usedQuery = "fallback-withdrawals-only err: "+err1;
-        rows=prep(`SELECT id, user_id, username, 'Silver' as package, amount, code, status, bank_name, account_name, account_number, created_at FROM withdrawals WHERE LOWER(TRIM(status))='pending' ORDER BY id DESC LIMIT 200`).all();
-      }catch(e){ return res.json({success:false, message:e.message, first_error:err1}); }
-    }
-    rows = rows.map(r=>{
+    const wCols = prep(`PRAGMA table_info(withdrawals)`).all().map(c=>c.name);
+    const uCols = prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
+    const has = (cols,n)=> cols.includes(n);
+    const usernameExpr = has(uCols,"username") ? "u.username" : has(uCols,"name") ? "u.name" : has(uCols,"full_name") ? "u.full_name" : "'Unknown'";
+    const pkgCol = has(uCols,"package") ? "u.package" : has(uCols,"plan") ? "u.plan" : has(uCols,"membership") ? "u.membership" : has(uCols,"tier") ? "u.tier" : "'Silver'";
+    const wUsername = has(wCols,"username") ? "w.username" : "''";
+    const codeExpr = has(wCols,"code") ? "w.code" : "''";
+    const bankExpr = has(wCols,"bank_name") ? "w.bank_name" : "''";
+    const acctNameExpr = has(wCols,"account_name") ? "w.account_name" : "''";
+    const acctNumExpr = has(wCols,"account_number") ? "w.account_number" : "''";
+    const createdExpr = has(wCols,"created_at") ? "w.created_at" : "''";
+    const rows = prep(`
+      SELECT w.id as id, w.user_id as user_id,
+      COALESCE(${usernameExpr}, ${wUsername}, ${acctNameExpr}, 'Unknown') as username,
+      ${pkgCol} as package,
+      w.amount as amount, ${codeExpr} as code, w.status as status,
+      ${bankExpr} as bank_name, ${acctNameExpr} as account_name, ${acctNumExpr} as account_number,
+      ${createdExpr} as created_at
+      FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id
+      WHERE LOWER(TRIM(w.status))='pending'
+      ORDER BY w.id DESC LIMIT 200
+    `).all();
+    const clean = rows.map(r=>{
       const p = String(r.package||"Silver").toUpperCase();
       const pkg = p.includes("SUPER") ? "Super" : p.includes("GOLD") ? "Gold" : p.includes("SILVER") ? "Silver" : (r.package||"Silver");
-      return {...r, package:pkg, amount:Number(r.amount||0)};
+      return {...r, package:pkg, amount:Number(r.amount||0), username:r.username||r.account_name||"Unknown"};
     });
-    const gold = rows.filter(r=>r.package==="Gold");
-    const silver = rows.filter(r=>r.package==="Silver");
-    const superRows = rows.filter(r=>r.package==="Super");
-    return res.json({success:true, usedQuery,
+    const gold = clean.filter(r=>r.package==="Gold");
+    const silver = clean.filter(r=>r.package==="Silver");
+    const superRows = clean.filter(r=>r.package==="Super");
+    return res.json({success:true, withdrawals_columns:wCols, users_columns:uCols,
       gold_count:gold.length, gold_total:gold.reduce((s,x)=>s+x.amount,0), gold,
       silver_count:silver.length, silver_total:silver.reduce((s,x)=>s+x.amount,0), silver,
       super_count:superRows.length, super_total:superRows.reduce((s,x)=>s+x.amount,0),
-      total_pending:rows.length
+      total_pending:clean.length
     });
   }catch(e){ return res.status(500).json({success:false,message:e.message}); }
 });
 force5("get","/admin-gold-silver-v5",(req,res)=>{
-  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">🥇🥈 GOLD + SILVER - Names Wey Withdraw</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/gold-silver').then(r=>r.json()).then(j=>{if(!j.success){document.getElementById('o').innerText='ERROR: '+j.message+' | First: '+(j.first_error||'');return;}let t='TOTAL PENDING: '+j.total_pending+'\\n\\n--- GOLD: '+j.gold_count+' people | ₦'+Number(j.gold_total).toLocaleString()+' ---\\n';j.gold.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SILVER: '+j.silver_count+' people | ₦'+Number(j.silver_total).toLocaleString()+' ---\\n';j.silver.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SUPER: '+j.super_count+' people | ₦'+Number(j.super_total).toLocaleString()+' (not listed here, na Gold+Silver page) ---\\n';document.getElementById('o').innerText=t;});</script></body></html>`);
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">🥇🥈 GOLD + SILVER - Names Wey Withdraw</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/gold-silver').then(r=>r.json()).then(j=>{if(!j.success){document.getElementById('o').innerText='ERROR: '+j.message;return;}let t='TOTAL PENDING: '+j.total_pending+'\\n\\n--- GOLD: '+j.gold_count+' people | ₦'+Number(j.gold_total).toLocaleString()+' ---\\n';j.gold.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SILVER: '+j.silver_count+' people | ₦'+Number(j.silver_total).toLocaleString()+' ---\\n';j.silver.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SUPER: '+j.super_count+' people | ₦'+Number(j.super_total).toLocaleString()+' ---\\n';document.getElementById('o').innerText=t;});</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER - Wallet x10, Affiliate leave");
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER FIXED - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
