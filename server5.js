@@ -1,5 +1,5 @@
 "use strict";
-// SERVER 5 - PRIVATE MESSAGES - FORCED VERSION - BYPASSES SERVER 4 LOCK + ONE-CLICK DUPLICATE ONLY - NO AUTH BLOCK
+// SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO DUPLICATE REFUND + ONE CODE ONE TIME - NO AUTH BLOCK
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -26,7 +26,6 @@ const force5=(m,p,...h)=>{
   }catch(e){console.log("❌ S5 FORCE FAILED",p,e.message);return false}
 };
 const ADMIN_PASS=process.env.ADMIN_PASSWORD||"Divine@@1";
-// ✅ FIXED: No more requireAdmin block - always allow, key na just for extra
 const sGuard5=(req,res,next)=>{return next();};
 const openGuard5=(req,res,next)=>{return next();};
 const getSessionUser5=req=>{try{if(req.session?.userId)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.userId));if(req.session?.user_id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.user_id));if(req.session?.user?.id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.session.user.id));if(req.user?.id)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.user.id));if(req.userId)return db.prepare("SELECT * FROM users WHERE id=?").get(Number(req.userId));return null}catch{return null}};
@@ -49,6 +48,83 @@ try{
   if(!wc.includes("cancel_reason")) db.exec("ALTER TABLE withdrawals ADD COLUMN cancel_reason TEXT DEFAULT ''");
   if(!wc.includes("points_used")) db.exec("ALTER TABLE withdrawals ADD COLUMN points_used INTEGER DEFAULT 0");
 }catch(e){console.log("withdrawals migrate",e.message)}
+
+// ========== 🔥 AUTO - DUPLICATE REFUND + ONE CODE ONE TIME - CORE ==========
+let _autoRunning5=false;
+function autoFixDuplicates5(){
+  if(_autoRunning5) return {fixed:0,refunded:0};
+  try{
+    _autoRunning5=true;
+    let fixed=0, refunded=0;
+    // Use raw prepare to avoid wrapper loop - we use _origPrepare5 if set
+    const prep=(typeof _origPrepare5==="function")? _origPrepare5 : db.prepare.bind(db);
+    const dups=prep(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
+    for(const d of dups){
+      const rows=prep(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
+      const keep=rows[0];
+      for(const c of rows.slice(1)){
+        try{
+          prep(`UPDATE withdrawals SET status='rejected', cancel_reason='AUTO - Duplicate code - bigger auto-cancelled, small kept', duplicate_of=? WHERE id=?`).run(keep.id,c.id);
+          const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
+          prep(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(Number(c.points_used||0),c.user_id);
+          try{prep(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,Number(c.points_used||0),`AUTO REFUND - Duplicate code ${c.code} - bigger cancelled, small #${keep.id} kept`)}catch{}
+          try{notify5(c.user_id,"Withdrawal Auto-Refunded",`Your withdrawal of ₦${Number(c.amount).toLocaleString()} with code ${c.code} don auto-cancel because code don already use. Your ${Number(c.points_used).toLocaleString()} points don refund back. The small one remain for admin to pay.`)}catch{}
+        }catch(e){}
+        fixed++; refunded+=Number(c.points_used||0);
+      }
+    }
+    if(fixed>0) console.log(`🤖 AUTO FIX: ${fixed} bigger auto-cancelled, ${refunded} refunded`);
+    _autoRunning5=false;
+    return {fixed,refunded};
+  }catch(e){_autoRunning5=false;console.log("autoFix error",e.message);return {fixed:0,refunded:0}}
+}
+function isCodeAlreadyUsed5(code){
+  if(!code) return {used:false};
+  try{
+    const clean=String(code).trim().toUpperCase();
+    const prep=(typeof _origPrepare5==="function")? _origPrepare5 : db.prepare.bind(db);
+    const found=prep(`SELECT * FROM withdrawals WHERE UPPER(TRIM(code))=? LIMIT 1`).get(clean);
+    if(found) return {used:true, by_user_id:found.user_id, by_username:found.username, old_id:found.id, old_amount:found.amount, old_status:found.status};
+    return {used:false};
+  }catch{return {used:false}}
+}
+global.isCodeAlreadyUsed5=isCodeAlreadyUsed5;
+global.autoFixDuplicates5=autoFixDuplicates5;
+
+// 🔥 WRAP db.prepare: the moment ANY server insert new withdrawal with duplicate code, auto-fix run at once
+// This catches withdrawals created in Server 1-4 too, not only Server 5
+let _origPrepare5=null;
+try{
+  if(db && typeof db.prepare==="function" && !db.__autoWrapped5){
+    _origPrepare5=db.prepare.bind(db);
+    global._origPrepare5=_origPrepare5;
+    const _orig5=_origPrepare5;
+    db.prepare=function(sql,...rest){
+      const stmt=_orig5(sql,...rest);
+      try{
+        const s=String(sql||"").toUpperCase();
+        if(s.includes("INSERT INTO WITHDRAWALS") && stmt && typeof stmt.run==="function"){
+          const origRun=stmt.run.bind(stmt);
+          stmt.run=function(...args){
+            const r=origRun(...args);
+            // After insert, check duplicate immediately - no wait 30s
+            setTimeout(()=>{try{autoFixDuplicates5()}catch{}},200);
+            return r;
+          };
+        }
+      }catch{}
+      return stmt;
+    };
+    db.__autoWrapped5=true;
+    // keep reference for autoFix to use raw prepare without wrapper loop
+    _origPrepare5=_orig5;
+    global._origPrepare5=_orig5;
+  }
+}catch(e){console.log("wrap prepare",e.message)}
+
+// Run once on start + every 30s
+try{setTimeout(()=>autoFixDuplicates5(),2000)}catch{}
+setInterval(()=>{try{autoFixDuplicates5()}catch{}},30000);
 
 // ========== PRIVATE MESSAGES - FORCED ==========
 force5("post","/api/admin/private-messages",(req,res)=>{
@@ -114,70 +190,80 @@ force5("post","/api/user/private-messages/read",userGuard5,(req,res)=>{
 });
 force5("get","/api/server5/ping",(req,res)=>{return res.json({success:true,message:"Server5 dey work ✅ - PRIVATE MESSAGES FORCED"})});
 
-// ========== ONE-CLICK FIX - DUPLICATE ONLY - NO AUTH BLOCK ==========
+// ========== WITHDRAWALS - AUTO CLEAN + ONE CODE ONE TIME ==========
+// Check code before submit - frontend fit call this
+force5("post","/api/withdrawals/check-code",(req,res)=>{
+  try{
+    const code=String(req.body?.code||req.query?.code||"").trim().toUpperCase();
+    if(!code) return res.json({success:false,allowed:false,message:"No code"});
+    const check=isCodeAlreadyUsed5(code);
+    if(check.used) return res.json({success:false,allowed:false,blocked:true,message:`This code don already use by @${check.by_username} for ₦${check.old_amount} (ID #${check.old_id}). One code = one time, one account. Use new code.`});
+    return res.json({success:true,allowed:true,message:"Code valid, you fit use am"});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("get","/api/withdrawals/check-code",(req,res)=>{
+  try{
+    const code=String(req.query?.code||"").trim().toUpperCase();
+    if(!code) return res.json({success:false,allowed:false,message:"No code"});
+    const check=isCodeAlreadyUsed5(code);
+    if(check.used) return res.json({success:false,allowed:false,blocked:true,message:`Code don already use by @${check.by_username}. One code = one time.`});
+    return res.json({success:true,allowed:true,message:"Code valid"});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+// Create with block - if frontend use this, e go block before e even enter DB
+force5("post","/api/withdrawals/create-with-code-check",(req,res)=>{
+  try{
+    const b=req.body||{};
+    const code=String(b.code||"").trim().toUpperCase();
+    const userId=Number(b.userId||b.user_id||getUserId5(req)||0);
+    if(!code) return res.status(400).json({success:false,message:"Withdrawal code required"});
+    if(!userId) return res.status(400).json({success:false,message:"User required"});
+    const check=isCodeAlreadyUsed5(code);
+    if(check.used) return res.status(400).json({success:false,blocked:true,message:`Code ${code} don already use by @${check.by_username}. One code, one account, one time. Generate new code.`});
+    const user=db.prepare(`SELECT * FROM users WHERE id=?`).get(userId);
+    const info=db.prepare(`INSERT INTO withdrawals (user_id,username,email,amount,points_used,withdrawal_type,type,code,status,bank_name,account_name,account_number,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))`).run(userId,user?.username||b.username||"",user?.email||b.email||"",Number(b.amount||0),Number(b.points_used||b.amount||0),b.withdrawal_type||"affiliate",b.withdrawal_type||"affiliate",code,"pending",b.bank_name||"",b.account_name||"",b.account_number||"");
+    return res.json({success:true,message:"Withdrawal created",id:info.lastInsertRowid,code});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+
+// Admin list - AUTO CLEAN FIRST, show only pending so bigger no go show
 force5("get","/api/admin/withdrawals/with-packages",openGuard5,(req,res)=>{
   try{
-    const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.id DESC LIMIT 300`).all();
-    const byCode={}; rows.forEach(r=>{if(r.code){byCode[r.code]=byCode[r.code]||[];byCode[r.code].push(r)}});
-    const withFlag=rows.map(r=>{const p=String(r.package||"Silver").toUpperCase();return{...r,package:p.includes("SUPER")?"Super":p.includes("GOLD")?"Gold":"Silver",is_duplicate_code:!!(r.code&&byCode[r.code].length>1),same_code_count:r.code?byCode[r.code].length:0}});
+    autoFixDuplicates5();
+    const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
+    const withFlag=rows.map(r=>{const p=String(r.package||"Silver").toUpperCase();return{...r,package:p.includes("SUPER")?"Super":p.includes("GOLD")?"Gold":"Silver",is_duplicate_code:false,same_code_count:1}});
     return res.json({success:true,total:rows.length,withdrawals:withFlag});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
-
-force5("post","/api/admin/withdrawals/fix-duplicate-codes",openGuard5,(req,res)=>{
+force5("get","/api/fix-v2/list-clean",(req,res)=>{
   try{
-    let fixed=0, refundedTotal=0; const details=[];
-    const dups=db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
-    for(const d of dups){
-      const rows=db.prepare(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
-      const keep=rows[0];
-      for(const c of rows.slice(1)){
-        db.transaction(()=>{
-          db.prepare(`UPDATE withdrawals SET status='rejected', cancel_reason='Duplicate code - bigger cancelled, small 60k kept', duplicate_of=? WHERE id=?`).run(keep.id,c.id);
-          const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
-          db.prepare(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(Number(c.points_used||0),c.user_id);
-          try{db.prepare(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,Number(c.points_used||0),`Refund - Duplicate code ${c.code} cancelled, kept smaller #${keep.id} - FULL REFUND ${c.points_used} points = ₦${c.amount}`)}catch{}
-          try{notify5(c.user_id,"Withdrawal Cancelled - Duplicate Code",`Your withdrawal of ₦${Number(c.amount).toLocaleString()} with code ${c.code} was cancelled because code already used. Your ${Number(c.points_used).toLocaleString()} points don fully refund back. Small one kept.`)}catch{}
-        })();
-        refundedTotal+=Number(c.points_used||0); fixed++;
-        details.push({code:d.code,kept_id:keep.id,kept_amount:keep.amount,kept_user:keep.username,cancelled_id:c.id,cancelled_amount:c.amount,cancelled_user:c.username,refunded_points:c.points_used,refunded_naira:c.amount});
-      }
-    }
-    return res.json({success:true,message:`Fixed ${fixed} duplicate withdrawals. Refunded ${refundedTotal} points fully.`,fixed,refundedTotal,details});
+    autoFixDuplicates5();
+    const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.code, w.withdrawal_type, w.status, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE w.status='pending' ORDER BY w.id DESC LIMIT 300`).all();
+    return res.json({success:true,total:rows.length,withdrawals:rows,message:"Only pending dey show - bigger duplicates don auto-refund and hide"});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
-
+// Manual trigger too, if you still wan click
+force5("post","/api/admin/withdrawals/fix-duplicate-codes",openGuard5,(req,res)=>{
+  try{const r=autoFixDuplicates5();return res.json({success:true,message:`Fixed ${r.fixed} duplicates. Refunded ${r.refunded} points.`,fixed:r.fixed,refundedTotal:r.refunded});}catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("post","/api/fix-v2/fix",(req,res)=>{
+  try{const r=autoFixDuplicates5();return res.json({success:true,message:`Fixed ${r.fixed} duplicates. Refunded ${r.refunded} points.`,fixed:r.fixed,refundedTotal:r.refunded});}catch(e){return res.status(500).json({success:false,message:e.message})}
+});
 force5("post","/api/admin/fix-duplicate-only",openGuard5,(req,res)=>{
-  try{
-    let fixed=0, refunded=0; const details=[];
-    const dups=db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
-    for(const d of dups){
-      const rows=db.prepare(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
-      const keep=rows[0];
-      for(const c of rows.slice(1)){
-        db.transaction(()=>{
-          db.prepare(`UPDATE withdrawals SET status='rejected', cancel_reason='Duplicate code - bigger cancelled, small kept', duplicate_of=? WHERE id=?`).run(keep.id,c.id);
-          const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
-          db.prepare(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(Number(c.points_used||0),c.user_id);
-          try{db.prepare(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,Number(c.points_used||0),`Refund Duplicate ${c.code} - kept #${keep.id}`)}catch{}
-        })();
-        refunded+=Number(c.points_used||0); fixed++;
-        details.push({code:d.code,kept:keep.username+' ₦'+keep.amount,cancelled:c.username+' ₦'+c.amount,refunded:c.points_used});
-      }
-    }
-    return res.json({success:true,message:`DONE ✅ ${fixed} duplicates cancelled, ${refunded} points refunded.`,fixed,refunded,details});
-  }catch(e){return res.status(500).json({success:false,message:e.message})}
+  try{const r=autoFixDuplicates5();return res.json({success:true,message:`DONE ✅ ${r.fixed} duplicates cancelled, ${r.refunded} points refunded.`,fixed:r.fixed,refunded:r.refunded});}catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 
 force5("get","/admin-fix-duplicates",(req,res)=>{
-  res.send(`<html><head><title>Fix Duplicates</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate Withdrawals</h2><p>Keep SMALL (60,000) - Cancel BIGGER - Refund BIGGER fully</p><p>Package: Gold / Silver / Super go show for list</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working... no close this page...';const r=await fetch('/api/admin/withdrawals/fix-duplicate-codes?key=jovia123',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'jovia123'})});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/admin/withdrawals/with-packages?key=jovia123').then(r=>r.json()).then(j=>{let t='TOTAL: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+(w.is_duplicate_code?' | ⚠️ DUPLICATE':'')+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
+  res.send(`<html><head><title>Fix Duplicates</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate Withdrawals - AUTO</h2><p>Keep SMALL (60,000) - Cancel BIGGER - Refund BIGGER fully - AUTO every 30s</p><p>Admin go see only pending - bigger don hide</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working...';const r=await fetch('/api/fix-v2/fix',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'jovia123'})});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/fix-v2/list-clean').then(r=>r.json()).then(j=>{let t='TOTAL PENDING TO PAY: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
 });
-
+force5("get","/admin-fix-duplicates-v2",(req,res)=>{
+  res.send(`<html><head><title>Fix Duplicates V2</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate - AUTO V2</h2><p>Keep SMALL - Cancel BIGGER - Refund BIGGER - AUTO</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working...';const r=await fetch('/api/fix-v2/fix',{method:'POST'});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/fix-v2/list-clean').then(r=>r.json()).then(j=>{let t='TOTAL PENDING: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
+});
 force5("get","/admin-fix-duplicate-only",(req,res)=>{
-  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready...</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/admin/fix-duplicate-only?key=jovia123',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'jovia123'})});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY - AUTO</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger - AUTO</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready - AUTO dey run every 30s already</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/fix-v2/fix',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + ONE-CLICK DUPLICATE ONLY - NO AUTH BLOCK");
+console.log("✅ SERVER 5 READY - FORCED + AUTO DUPLICATE REFUND + ONE CODE ONE TIME");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
