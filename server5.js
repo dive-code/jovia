@@ -1,7 +1,8 @@
 "use strict";
-// SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 + V4 + V5 - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
+// SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 + V4 + V5 + V5-B - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
 // V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
 // V5: SUMMARY - PACKAGE + TOTAL PENDING AMOUNT
+// V5-B: GOLD + SILVER NAMES ONLY
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -466,7 +467,46 @@ force5("get","/admin-summary-v5",(req,res)=>{
   res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">💰 TOTAL PENDING TO PAY</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/summary').then(r=>r.json()).then(j=>{let t='TOTAL PENDING: '+j.total_pending_count+' people\\nTOTAL AMOUNT TO PAY: ₦'+Number(j.total_pending_amount).toLocaleString()+'\\n\\nTOTAL PAID: '+j.total_paid_count+' | ₦'+Number(j.total_paid_amount).toLocaleString()+'\\nTOTAL ALL: '+j.total_all_count+' | ₦'+Number(j.total_all_amount).toLocaleString()+'\\n\\n--- BY PACKAGE ---\\n';(j.by_package||[]).forEach(p=>{t+=p.pkg+' : '+p.cnt+' people | ₦'+Number(p.total).toLocaleString()+'\\n'});t+='\\n--- LIST (Pending) ---\\n';(j.pending_list||[]).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+'\\n'});document.getElementById('o').innerText=t;});</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY - Wallet x10, Affiliate leave");
+// ===== V5-B - GOLD + SILVER NAMES ONLY =====
+force5("get","/api/fix-v5/gold-silver",(req,res)=>{
+  try{
+    const prep=_prep5();
+    let rows=[];
+    let usedQuery = "";
+    let err1 = "";
+    try{
+      const cols=prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
+      const pkgCol = cols.includes("package") ? "u.package" : cols.includes("plan") ? "u.plan" : cols.includes("membership") ? "u.membership" : cols.includes("tier") ? "u.tier" : "'Silver'";
+      usedQuery = "join-users-package";
+      rows=prep(`SELECT w.id, w.user_id, w.username, ${pkgCol} as package, w.amount, w.code, w.status, w.bank_name, w.account_name, w.account_number, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' ORDER BY w.id DESC LIMIT 200`).all();
+    }catch(e){ err1 = e.message; }
+    if(!rows || rows.length===0){
+      try{
+        usedQuery = "fallback-withdrawals-only err: "+err1;
+        rows=prep(`SELECT id, user_id, username, 'Silver' as package, amount, code, status, bank_name, account_name, account_number, created_at FROM withdrawals WHERE LOWER(TRIM(status))='pending' ORDER BY id DESC LIMIT 200`).all();
+      }catch(e){ return res.json({success:false, message:e.message, first_error:err1}); }
+    }
+    rows = rows.map(r=>{
+      const p = String(r.package||"Silver").toUpperCase();
+      const pkg = p.includes("SUPER") ? "Super" : p.includes("GOLD") ? "Gold" : p.includes("SILVER") ? "Silver" : (r.package||"Silver");
+      return {...r, package:pkg, amount:Number(r.amount||0)};
+    });
+    const gold = rows.filter(r=>r.package==="Gold");
+    const silver = rows.filter(r=>r.package==="Silver");
+    const superRows = rows.filter(r=>r.package==="Super");
+    return res.json({success:true, usedQuery,
+      gold_count:gold.length, gold_total:gold.reduce((s,x)=>s+x.amount,0), gold,
+      silver_count:silver.length, silver_total:silver.reduce((s,x)=>s+x.amount,0), silver,
+      super_count:superRows.length, super_total:superRows.reduce((s,x)=>s+x.amount,0),
+      total_pending:rows.length
+    });
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("get","/admin-gold-silver-v5",(req,res)=>{
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">🥇🥈 GOLD + SILVER - Names Wey Withdraw</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/gold-silver').then(r=>r.json()).then(j=>{if(!j.success){document.getElementById('o').innerText='ERROR: '+j.message+' | First: '+(j.first_error||'');return;}let t='TOTAL PENDING: '+j.total_pending+'\\n\\n--- GOLD: '+j.gold_count+' people | ₦'+Number(j.gold_total).toLocaleString()+' ---\\n';j.gold.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SILVER: '+j.silver_count+' people | ₦'+Number(j.silver_total).toLocaleString()+' ---\\n';j.silver.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SUPER: '+j.super_count+' people | ₦'+Number(j.super_total).toLocaleString()+' (not listed here, na Gold+Silver page) ---\\n';document.getElementById('o').innerText=t;});</script></body></html>`);
+});
+
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
