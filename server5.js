@@ -1,6 +1,7 @@
 "use strict";
-// SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
-// UPDATED V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
+// SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 + V4 + V5 - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
+// V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
+// V5: SUMMARY - PACKAGE + TOTAL PENDING AMOUNT
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -57,22 +58,31 @@ function _prep5(){
   try{if(typeof _origPrepare5==="function") return _origPrepare5;}catch{}
   return db.prepare.bind(db);
 }
-// 🔥 V4 SPLIT LOGIC - Wallet = POINTS x10, Affiliate = NAIRA only
+// 🔥 V4 FIXED CLASSIFICATION - no rely on withdrawal_type alone
+// If points_used (60) < amount (6000) => na WALLET bug, even if DB say affiliate
+// If points_used == amount (6000 == 6000) => na true AFFILIATE
+function _isTrueAffiliate5(c){
+  const t = String(c.withdrawal_type||c.type||"").toLowerCase();
+  const pts = Number(c.points_used||0);
+  const naira = Number(c.amount||0);
+  if(t.includes("wallet")) return false;
+  if(t.includes("affiliate") && pts >= naira && naira>0) return true;
+  if(pts>0 && pts < naira) return false;
+  if(t.includes("affiliate")) return false;
+  return false;
+}
 function _pointsRefund5(c){
-  const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
-  const naira = Number(c.amount||0); // 6000
-  if(isAffiliate){
-    return Math.max(naira, Number(c.points_used||0)); // affiliate: 6000 Naira, NO x10 - LEAVE
+  if(_isTrueAffiliate5(c)){
+    return Math.max(Number(c.amount||0), Number(c.points_used||0));
   }
-  const fromNaira = naira * 10; // WALLET: 60000 points
+  const fromNaira = Number(c.amount||0) * 10;
   const stored = Number(c.points_used||0);
   const fromConverted = Number(c.converted_amount||0) * 10;
   return Math.max(fromNaira, stored, fromConverted);
 }
 function _balCol5(c){
-  return String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate") ? "affiliate_balance" : "wallet_balance";
+  return _isTrueAffiliate5(c) ? "affiliate_balance" : "wallet_balance";
 }
-// 🔥 FIXED _cancelBigger5 - refund FULL points for wallet, full Naira for affiliate
 function _cancelBigger5(prep, keep, c, reason){
   prep(`UPDATE withdrawals SET status='rejected', cancel_reason=?, duplicate_of=? WHERE id=?`).run(reason, keep.id, c.id);
   const balCol=_balCol5(c);
@@ -308,7 +318,6 @@ force5("get","/admin-fix-duplicate-only",(req,res)=>{
 });
 
 // ========== V4 - FIX OLD UNDER-REFUNDS FOR ALL WALLET USERS ==========
-// LIST: see everybody wey get 60 instead of 60000, before fixing
 force5("get","/api/fix-v4/debug-all",(req,res)=>{
   try{
     const prep=_prep5();
@@ -329,12 +338,11 @@ force5("get","/api/fix-v4/list-under-refund",(req,res)=>{
     const rows=prep(`SELECT * FROM withdrawals WHERE status='rejected' AND cancel_reason LIKE '%AUTO%' ORDER BY id DESC`).all();
     const list=[];
     for(const c of rows){
-      const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
-      if(isAffiliate) continue; // LEAVE AFFILIATES
+      if(_isTrueAffiliate5(c)) continue;
       if(String(c.cancel_reason||"").includes("TOPUP-DONE")) continue;
-      const shouldBe = _pointsRefund5(c); // wallet: 60000
-      const already = Number(c.points_used||0); // old buggy: 60
-      const need = shouldBe - already; // 59940
+      const shouldBe = _pointsRefund5(c);
+      const already = Number(c.points_used||0);
+      const need = shouldBe - already;
       if(need>0) list.push({withdrawal_id:c.id, username:c.username, user_id:c.user_id, withdrawal_type:c.withdrawal_type, naira_amount:c.amount, was_refunded_points:already, should_be_points:shouldBe, topup_needed_points:need});
     }
     const totalNeed = list.reduce((s,x)=>s+x.topup_needed_points,0);
@@ -347,14 +355,13 @@ force5("post","/api/fix-v4/fix-under-refund",(req,res)=>{
     const rows=prep(`SELECT * FROM withdrawals WHERE status='rejected' AND cancel_reason LIKE '%AUTO%' ORDER BY id ASC`).all();
     let fixed=0, totalTopup=0, skippedAffiliate=0, skippedAlreadyFixed=0; const details=[];
     for(const c of rows){
-      const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
-      if(isAffiliate){ skippedAffiliate++; continue; } // LEAVE AFFILIATES
-      if(String(c.cancel_reason||"").includes("TOPUP-DONE")){ skippedAlreadyFixed++; continue; } // no double-pay
-      const shouldBe = _pointsRefund5(c); // wallet: 60000 points
-      const already = Number(c.points_used||0); // old buggy: 60
-      const need = shouldBe - already; // 60000 - 60 = 59940
+      if(_isTrueAffiliate5(c)){ skippedAffiliate++; continue; }
+      if(String(c.cancel_reason||"").includes("TOPUP-DONE")){ skippedAlreadyFixed++; continue; }
+      const shouldBe = _pointsRefund5(c);
+      const already = Number(c.points_used||0);
+      const need = shouldBe - already;
       if(need>0){
-        const balCol = _balCol5(c); // wallet_balance
+        const balCol = _balCol5(c);
         prep(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(need, c.user_id);
         try{prep(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id, need, `TOPUP V4-FIXED - Under-refund for withdrawal #${c.id} - was ${already} pts, should be ${shouldBe} pts`)}catch{}
         try{prep(`UPDATE withdrawals SET cancel_reason=? WHERE id=?`).run((c.cancel_reason||"")+" | TOPUP-DONE", c.id)}catch{}
@@ -413,7 +420,7 @@ function autoFixV4(){
     return {fixed,refunded,details};
   }catch(e){return {fixed:0,refunded:0,details:[{error:e.message}]}}
 }
-global.autoFixDuplicates5=autoFixV4; // V4 now na the main fixer (it uses fixed _cancelBigger5)
+global.autoFixDuplicates5=autoFixV4;
 force5("post","/api/fix-v4/fix",(req,res)=>{
   try{const r=autoFixV4();return res.json({success:true,message:`Fixed ${r.fixed} duplicates. Refunded ${r.refunded}.`,fixed:r.fixed,refundedTotal:r.refunded,details:r.details});}catch(e){return res.status(500).json({success:false,message:e.message})}
 });
@@ -421,7 +428,45 @@ force5("get","/admin-fix-v4",(req,res)=>{
   res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🔍 FIX V4 - DEBUG ALL</h2><p>Wallet: 60000 pts = ₦6000 (x10) | Affiliate: LEAVE - ₦ only | Fix na for ALL wallet users</p><button onclick="list()" style="background:blue;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">1. LIST ALL AFFECTED</button><br><br><button onclick="topup()" style="background:orange;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">2. FIX OLD 60 -> 60000 TOPUP (ALL WALLET)</button><br><br><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">3. FIX NOW V4 (new duplicates)</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading debug - no click yet...</div><script>async function list(){document.getElementById('o').innerText='Loading list...';const r=await fetch('/api/fix-v4/list-under-refund');const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}async function fix(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/fix-v4/fix',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}async function topup(){document.getElementById('o').innerText='Working topup...';const r=await fetch('/api/fix-v4/fix-under-refund',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}fetch('/api/fix-v4/debug-all').then(r=>r.json()).then(j=>{document.getElementById('o').innerText=JSON.stringify(j,null,2)});</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED - Wallet x10, Affiliate leave");
+// ===== V5 - SUMMARY: PACKAGE + TOTAL PENDING AMOUNT =====
+force5("get","/api/fix-v5/summary",(req,res)=>{
+  try{
+    const prep=_prep5();
+    try{autoFixV4()}catch{try{autoFixDuplicates5()}catch{}}
+    const totalRow=prep(`SELECT COUNT(*) as cnt, COALESCE(SUM(amount),0) as total FROM withdrawals WHERE LOWER(TRIM(status))='pending'`).get();
+    const paidRow=prep(`SELECT COUNT(*) as cnt, COALESCE(SUM(amount),0) as total FROM withdrawals WHERE LOWER(TRIM(status)) IN ('paid','approved','completed','success')`).get();
+    const allRow=prep(`SELECT COUNT(*) as cnt, COALESCE(SUM(amount),0) as total FROM withdrawals`).get();
+    let byPackage=[];
+    try{
+      const cols=prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
+      const pkgCol = cols.includes("package") ? "package" : cols.includes("plan") ? "plan" : cols.includes("membership") ? "membership" : cols.includes("tier") ? "tier" : null;
+      if(pkgCol){
+        byPackage=prep(`SELECT COALESCE(UPPER(TRIM(u.${pkgCol})),'SILVER') as pkg, COUNT(*) as cnt, COALESCE(SUM(w.amount),0) as total FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' GROUP BY UPPER(TRIM(u.${pkgCol}))`).all();
+      } else {
+        byPackage=[{pkg:"NO_PACKAGE_COLUMN_IN_USERS",cnt:totalRow.cnt,total:totalRow.total,columns:cols}];
+      }
+    }catch(e){byPackage=[{error:e.message}]}
+    let list=[];
+    try{
+      const cols=prep(`PRAGMA table_info(users)`).all().map(c=>c.name);
+      const pkgCol = cols.includes("package") ? "u.package" : cols.includes("plan") ? "u.plan" : "'Silver'";
+      list=prep(`SELECT w.id, w.user_id, w.username, ${pkgCol} as package, w.amount, w.points_used, w.code, w.status, w.bank_name, w.account_name, w.account_number, w.created_at FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id WHERE LOWER(TRIM(w.status))='pending' ORDER BY w.id DESC LIMIT 200`).all();
+      list=list.map(r=>{const p=String(r.package||"Silver").toUpperCase(); return {...r, package: p.includes("SUPER")?"Super":p.includes("GOLD")?"Gold":p.includes("SILVER")?"Silver":(r.package||"Silver")}});
+    }catch(e){list=[{error:e.message}]}
+    return res.json({success:true,
+      total_pending_count:totalRow.cnt, total_pending_amount:totalRow.total,
+      total_paid_count:paidRow.cnt, total_paid_amount:paidRow.total,
+      total_all_count:allRow.cnt, total_all_amount:allRow.total,
+      by_package:byPackage,
+      pending_list:list
+    });
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("get","/admin-summary-v5",(req,res)=>{
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">💰 TOTAL PENDING TO PAY</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/summary').then(r=>r.json()).then(j=>{let t='TOTAL PENDING: '+j.total_pending_count+' people\\nTOTAL AMOUNT TO PAY: ₦'+Number(j.total_pending_amount).toLocaleString()+'\\n\\nTOTAL PAID: '+j.total_paid_count+' | ₦'+Number(j.total_paid_amount).toLocaleString()+'\\nTOTAL ALL: '+j.total_all_count+' | ₦'+Number(j.total_all_amount).toLocaleString()+'\\n\\n--- BY PACKAGE ---\\n';(j.by_package||[]).forEach(p=>{t+=p.pkg+' : '+p.cnt+' people | ₦'+Number(p.total).toLocaleString()+'\\n'});t+='\\n--- LIST (Pending) ---\\n';(j.pending_list||[]).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+'\\n'});document.getElementById('o').innerText=t;});</script></body></html>`);
+});
+
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
