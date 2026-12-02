@@ -1,11 +1,11 @@
 "use strict";
-// SERVER 5 - PRIVATE MESSAGES - FORCED VERSION - BYPASSES SERVER 4 LOCK + ONE-CLICK DUPLICATE FIX
+// SERVER 5 - PRIVATE MESSAGES - FORCED VERSION - BYPASSES SERVER 4 LOCK + ONE-CLICK DUPLICATE ONLY
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
 if(!app||typeof app.post!=="function"){console.log("⚠️ Server5 skip - no app");return;}
 
-// ---------- FORCED HELPERS - THIS NA THE FIX ----------
+// ---------- FORCED HELPERS ----------
 const exists5=(p,m)=>{try{if(!app._router?.stack)return false;return app._router.stack.some(l=>l.route&&l.route.path===p&&String(Object.keys(l.route.methods)[0]).toLowerCase()===String(m).toLowerCase())}catch{return false}};
 const force5=(m,p,...h)=>{
   try{if(app._router?.stack) app._router.stack=app._router.stack.filter(l=>!l.route||l.route.path!==p||String(Object.keys(l.route.methods)[0]).toLowerCase()!==String(m).toLowerCase())}catch{}
@@ -49,7 +49,7 @@ const notify5=(uid,title,msg)=>{try{db.prepare("INSERT INTO notifications (user_
 try{db.exec(`CREATE TABLE IF NOT EXISTS private_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER, sender_role TEXT DEFAULT 'admin', receiver_id INTEGER, user_id INTEGER, title TEXT DEFAULT '', message TEXT, is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`)}catch{}
 try{const c=db.prepare("PRAGMA table_info(private_messages)").all().map(x=>x.name);if(!c.includes("user_id"))db.exec("ALTER TABLE private_messages ADD COLUMN user_id INTEGER");if(!c.includes("title"))db.exec("ALTER TABLE private_messages ADD COLUMN title TEXT DEFAULT ''");if(!c.includes("is_read"))db.exec("ALTER TABLE private_messages ADD COLUMN is_read INTEGER DEFAULT 0");}catch{}
 
-// ---------- ✅ NEW: WITHDRAWALS CODE TRACKING ----------
+// ---------- WITHDRAWALS CODE TRACKING ----------
 try{
   db.exec(`CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, email TEXT, amount INTEGER DEFAULT 0, points_used INTEGER DEFAULT 0, converted_amount INTEGER DEFAULT 0, conversion_rate INTEGER DEFAULT 10, withdrawal_type TEXT DEFAULT 'affiliate', type TEXT DEFAULT 'affiliate', country TEXT DEFAULT 'Nigeria', method TEXT DEFAULT 'BANK', bank_name TEXT DEFAULT '', account_name TEXT DEFAULT '', account_number TEXT DEFAULT '', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now')), code TEXT DEFAULT '', duplicate_of INTEGER DEFAULT 0, cancel_reason TEXT DEFAULT '')`);
   const wc=db.prepare("PRAGMA table_info(withdrawals)").all().map(x=>x.name);
@@ -73,7 +73,6 @@ force5("post","/api/admin/private-messages",(req,res)=>{
     if(typeof rawVal==="string" && !/^\d+$/.test(rawVal.trim()) && !rawVal.includes("@") && !un) un = rawVal.trim();
     if(un.startsWith("@")) un = un.slice(1);
     if(em.startsWith("@")) em = em.slice(1);
-    console.log("📩 PM FORCED:",JSON.stringify({rawVal,em,un,keys:Object.keys(b)}));
     let target=null;
     if(rawVal && /^\d+$/.test(String(rawVal).trim())){
       target=db.prepare("SELECT * FROM users WHERE id=?").get(Number(rawVal));
@@ -124,7 +123,7 @@ force5("post","/api/user/private-messages/read",userGuard5,(req,res)=>{
 });
 force5("get","/api/server5/ping",(req,res)=>{return res.json({success:true,message:"Server5 dey work ✅ - PRIVATE MESSAGES FORCED"})});
 
-// ========== ✅ ONE-CLICK FIX - FORCED - KEEP SMALL 60k, CANCEL BIGGER, REFUND BIGGER ==========
+// ========== ONE-CLICK FIX - DUPLICATE ONLY - NO REFERRAL ==========
 force5("get","/api/admin/withdrawals/with-packages",sGuard5,(req,res)=>{
   try{
     const rows=db.prepare(`SELECT w.id, w.user_id, w.username, w.email, COALESCE(u.package,u.plan,'Silver') as package, w.amount, w.points_used, w.converted_amount, w.conversion_rate, w.code, w.withdrawal_type, w.type, w.status, w.created_at, w.bank_name, w.account_name, w.account_number, w.cancel_reason FROM withdrawals w LEFT JOIN users u ON u.id=w.user_id ORDER BY w.id DESC LIMIT 300`).all();
@@ -141,8 +140,7 @@ force5("post","/api/admin/withdrawals/fix-duplicate-codes",sGuard5,(req,res)=>{
     for(const d of dups){
       const rows=db.prepare(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
       const keep=rows[0];
-      const toCancel=rows.slice(1);
-      for(const c of toCancel){
+      for(const c of rows.slice(1)){
         db.transaction(()=>{
           db.prepare(`UPDATE withdrawals SET status='rejected', cancel_reason='Duplicate code - bigger cancelled, small 60k kept', duplicate_of=? WHERE id=?`).run(keep.id,c.id);
           const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
@@ -158,12 +156,38 @@ force5("post","/api/admin/withdrawals/fix-duplicate-codes",sGuard5,(req,res)=>{
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 
-// ONE LINK PAGE - open for browser, click one button
+// SAME FIX, SHORTER NAME - ONE CLICK ONLY
+force5("post","/api/admin/fix-duplicate-only",sGuard5,(req,res)=>{
+  try{
+    let fixed=0, refunded=0; const details=[];
+    const dups=db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
+    for(const d of dups){
+      const rows=db.prepare(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
+      const keep=rows[0];
+      for(const c of rows.slice(1)){
+        db.transaction(()=>{
+          db.prepare(`UPDATE withdrawals SET status='rejected', cancel_reason='Duplicate code - bigger cancelled, small kept', duplicate_of=? WHERE id=?`).run(keep.id,c.id);
+          const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
+          db.prepare(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(Number(c.points_used||0),c.user_id);
+          try{db.prepare(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,Number(c.points_used||0),`Refund Duplicate ${c.code} - kept #${keep.id}`)}catch{}
+        })();
+        refunded+=Number(c.points_used||0); fixed++;
+        details.push({code:d.code,kept:keep.username+' ₦'+keep.amount,cancelled:c.username+' ₦'+c.amount,refunded:c.points_used});
+      }
+    }
+    return res.json({success:true,message:`DONE ✅ ${fixed} duplicates cancelled, ${refunded} points refunded.`,fixed,refunded,details});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+
 force5("get","/admin-fix-duplicates",sGuard5,(req,res)=>{
   res.send(`<html><head><title>Fix Duplicates</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🛠️ Fix Duplicate Withdrawals</h2><p>Keep SMALL (60,000) - Cancel BIGGER - Refund BIGGER fully</p><p>Package: Gold / Silver / Super go show for list</p><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="out" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>async function fix(){document.getElementById('out').innerText='Working... no close this page...';const r=await fetch('/api/admin/withdrawals/fix-duplicate-codes',{method:'POST',headers:{'Content-Type':'application/json'}});const j=await r.json();document.getElementById('out').innerText=JSON.stringify(j,null,2);}fetch('/api/admin/withdrawals/with-packages').then(r=>r.json()).then(j=>{let t='TOTAL: '+j.total+'\\n\\n';(j.withdrawals||[]).slice(0,50).forEach(w=>{t+=w.username+' | '+w.package+' | ₦'+w.amount+' | Code: '+(w.code||'-')+' | '+w.status+(w.is_duplicate_code?' | ⚠️ DUPLICATE':'')+'\\n'});document.getElementById('out').innerText=t;});</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + ONE-CLICK FIX");
+force5("get","/admin-fix-duplicate-only",sGuard5,(req,res)=>{
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready...</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/admin/fix-duplicate-only',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
+});
+
+console.log("✅ SERVER 5 READY - FORCED + ONE-CLICK DUPLICATE ONLY");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
