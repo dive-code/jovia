@@ -1,5 +1,6 @@
 "use strict";
 // SERVER 5 - PRIVATE MESSAGES - FORCED + AUTO V3 - BY PERSON + BY CODE + ONE CODE ONE TIME - NO AUTH BLOCK
+// UPDATED V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -49,19 +50,38 @@ try{
   if(!wc.includes("points_used")) db.exec("ALTER TABLE withdrawals ADD COLUMN points_used INTEGER DEFAULT 0");
 }catch(e){console.log("withdrawals migrate",e.message)}
 
-// ========== 🔥 AUTO V3 - BY PERSON + BY CODE ==========
+// ========== 🔥 AUTO V3 - BY PERSON + BY CODE + V4 REFUND FIX ==========
 let _origPrepare5=null;
 let _autoRunning5=false;
 function _prep5(){
   try{if(typeof _origPrepare5==="function") return _origPrepare5;}catch{}
   return db.prepare.bind(db);
 }
+// 🔥 V4 SPLIT LOGIC - Wallet = POINTS x10, Affiliate = NAIRA only
+function _pointsRefund5(c){
+  const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
+  const naira = Number(c.amount||0); // 6000
+  if(isAffiliate){
+    return Math.max(naira, Number(c.points_used||0)); // affiliate: 6000 Naira, NO x10 - LEAVE
+  }
+  const fromNaira = naira * 10; // WALLET: 60000 points
+  const stored = Number(c.points_used||0);
+  const fromConverted = Number(c.converted_amount||0) * 10;
+  return Math.max(fromNaira, stored, fromConverted);
+}
+function _balCol5(c){
+  return String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate") ? "affiliate_balance" : "wallet_balance";
+}
+// 🔥 FIXED _cancelBigger5 - refund FULL points for wallet, full Naira for affiliate
 function _cancelBigger5(prep, keep, c, reason){
   prep(`UPDATE withdrawals SET status='rejected', cancel_reason=?, duplicate_of=? WHERE id=?`).run(reason, keep.id, c.id);
-  const balCol=String(c.withdrawal_type||"affiliate").includes("affiliate")?"affiliate_balance":"wallet_balance";
-  prep(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(Number(c.points_used||0), c.user_id);
-  try{prep(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,Number(c.points_used||0),`AUTO REFUND V3 - ${reason} - bigger ₦${c.amount} cancelled, small #${keep.id} kept`)}catch{}
-  try{notify5(c.user_id,"Withdrawal Auto-Refunded",`Your bigger withdrawal ₦${Number(c.amount).toLocaleString()} with code ${c.code||"-"} don auto-cancel. Your ${Number(c.points_used).toLocaleString()} points don refund back. Small ₦${Number(keep.amount).toLocaleString()} remain for admin to pay.`)}catch{}
+  const balCol=_balCol5(c);
+  const refundAmt=_pointsRefund5(c);
+  const unit=balCol==="affiliate_balance" ? "₦" : "points";
+  prep(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(refundAmt, c.user_id);
+  try{prep(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id,refundAmt,`AUTO REFUND V4-FIXED - ${reason} - bigger ₦${c.amount} (${refundAmt} ${unit}) cancelled, small #${keep.id} kept`)}catch{}
+  try{notify5(c.user_id,"Withdrawal Auto-Refunded",`Your bigger withdrawal ₦${Number(c.amount).toLocaleString()} with code ${c.code||"-"} don auto-cancel. Your ${Number(refundAmt).toLocaleString()} ${unit} don refund back FULL. Small ₦${Number(keep.amount).toLocaleString()} remain for admin to pay.`)}catch{}
+  return refundAmt;
 }
 function autoFixDuplicates5(){
   if(_autoRunning5) return {fixed:0,refunded:0,details:[]};
@@ -69,20 +89,18 @@ function autoFixDuplicates5(){
     _autoRunning5=true;
     const prep=_prep5();
     let fixed=0, refunded=0; const details=[];
-    // 1) BY CODE - same code, any person (trim + upper, so " abc " = "ABC")
     try{
       const dups=prep(`SELECT UPPER(TRIM(code)) as code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND TRIM(code)!='' AND status='pending' GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all();
       for(const d of dups){
         const rows=prep(`SELECT * FROM withdrawals WHERE UPPER(TRIM(code))=UPPER(TRIM(?)) AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
         const keep=rows[0];
         for(const c of rows.slice(1)){
-          _cancelBigger5(prep, keep, c, 'AUTO V3 - Duplicate code - bigger auto-cancelled');
-          fixed++; refunded+=Number(c.points_used||0);
-          details.push({type:"BY_CODE",code:d.code,kept:keep.username+' ₦'+keep.amount,cancelled:c.username+' ₦'+c.amount,refunded:c.points_used});
+          const amt=_cancelBigger5(prep, keep, c, 'AUTO V3 - Duplicate code - bigger auto-cancelled');
+          fixed++; refunded+=Number(amt||0);
+          details.push({type:"BY_CODE",code:d.code,kept:keep.username+' ₦'+keep.amount,cancelled:c.username+' ₦'+c.amount,refunded:amt});
         }
       }
     }catch(e){console.log("V3 code",e.message)}
-    // 2) BY PERSON - same user_id get 2 pending - keep small 60k, cancel bigger - YOUR MAIN CASE
     try{
       const users=prep(`SELECT user_id FROM withdrawals WHERE status='pending' GROUP BY user_id HAVING COUNT(*)>1`).all();
       for(const u of users){
@@ -90,9 +108,9 @@ function autoFixDuplicates5(){
         if(rows.length<=1) continue;
         const keep=rows[0];
         for(const c of rows.slice(1)){
-          _cancelBigger5(prep, keep, c, 'AUTO V3 - Same person 2 withdrawals - bigger auto-cancelled, small kept');
-          fixed++; refunded+=Number(c.points_used||0);
-          details.push({type:"BY_PERSON",user:keep.username,kept:'₦'+keep.amount+' code:'+(keep.code||'-'),cancelled:'₦'+c.amount+' code:'+(c.code||'-'),refunded:c.points_used});
+          const amt=_cancelBigger5(prep, keep, c, 'AUTO V3 - Same person 2 withdrawals - bigger auto-cancelled, small kept');
+          fixed++; refunded+=Number(amt||0);
+          details.push({type:"BY_PERSON",user:keep.username,kept:'₦'+keep.amount+' code:'+(keep.code||'-'),cancelled:'₦'+c.amount+' code:'+(c.code||'-'),refunded:amt});
         }
       }
     }catch(e){console.log("V3 person",e.message)}
@@ -289,7 +307,121 @@ force5("get","/admin-fix-duplicate-only",(req,res)=>{
   res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;text-align:center;background:#f5f5f5"><h2>🛠️ FIX DUPLICATE ONLY - AUTO V3</h2><p>Keep Small 60k - Cancel Bigger - Refund Bigger - AUTO</p><button onclick="go()" style="background:green;color:white;padding:18px 35px;font-size:20px;border:none;border-radius:10px">FIX NOW - CLICK ME</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Ready - AUTO dey run every 30s already</div><script>async function go(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/fix-v3/fix',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 - BY PERSON + BY CODE");
+// ========== V4 - FIX OLD UNDER-REFUNDS FOR ALL WALLET USERS ==========
+// LIST: see everybody wey get 60 instead of 60000, before fixing
+force5("get","/api/fix-v4/debug-all",(req,res)=>{
+  try{
+    const prep=_prep5();
+    let tables=[]; try{tables=prep(`SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`).all().map(r=>r.name)}catch{}
+    let cols=[]; try{cols=prep(`PRAGMA table_info(withdrawals)`).all()}catch{}
+    let byStatus=[]; try{byStatus=prep(`SELECT status, COUNT(*) as cnt FROM withdrawals GROUP BY status`).all()}catch(e){byStatus=[{error:e.message}]}
+    let total=0; try{total=prep(`SELECT COUNT(*) as c FROM withdrawals`).get().c}catch{}
+    let sample=[]; try{sample=prep(`SELECT id,user_id,username,email,amount,points_used,code,status,created_at,withdrawal_type FROM withdrawals ORDER BY id DESC LIMIT 30`).all()}catch(e){sample=[{error:e.message}]}
+    let byUsername=[]; try{byUsername=prep(`SELECT username, COUNT(*) as cnt, GROUP_CONCAT(id) as ids, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses, GROUP_CONCAT(code) as codes FROM withdrawals GROUP BY LOWER(TRIM(username)) HAVING COUNT(*)>1 ORDER BY cnt DESC LIMIT 20`).all()}catch{}
+    let byUserId=[]; try{byUserId=prep(`SELECT user_id, username, COUNT(*) as cnt, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1`).all()}catch{}
+    let byCode=[]; try{byCode=prep(`SELECT UPPER(TRIM(code)) as code, COUNT(*) as cnt, GROUP_CONCAT(username) as users, GROUP_CONCAT(amount) as amounts, GROUP_CONCAT(status) as statuses FROM withdrawals WHERE code!='' AND code IS NOT NULL GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all()}catch{}
+    return res.json({success:true,tables,withdrawals_columns:cols,total_withdrawals:total,by_status:byStatus,sample_last_30:sample,duplicate_by_username:byUsername,duplicate_by_user_id:byUserId,duplicate_by_code:byCode});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("get","/api/fix-v4/list-under-refund",(req,res)=>{
+  try{
+    const prep=_prep5();
+    const rows=prep(`SELECT * FROM withdrawals WHERE status='rejected' AND cancel_reason LIKE '%AUTO%' ORDER BY id DESC`).all();
+    const list=[];
+    for(const c of rows){
+      const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
+      if(isAffiliate) continue; // LEAVE AFFILIATES
+      if(String(c.cancel_reason||"").includes("TOPUP-DONE")) continue;
+      const shouldBe = _pointsRefund5(c); // wallet: 60000
+      const already = Number(c.points_used||0); // old buggy: 60
+      const need = shouldBe - already; // 59940
+      if(need>0) list.push({withdrawal_id:c.id, username:c.username, user_id:c.user_id, withdrawal_type:c.withdrawal_type, naira_amount:c.amount, was_refunded_points:already, should_be_points:shouldBe, topup_needed_points:need});
+    }
+    const totalNeed = list.reduce((s,x)=>s+x.topup_needed_points,0);
+    return res.json({success:true, affected_count:list.length, total_topup_needed_points:totalNeed, list});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("post","/api/fix-v4/fix-under-refund",(req,res)=>{
+  try{
+    const prep=_prep5();
+    const rows=prep(`SELECT * FROM withdrawals WHERE status='rejected' AND cancel_reason LIKE '%AUTO%' ORDER BY id ASC`).all();
+    let fixed=0, totalTopup=0, skippedAffiliate=0, skippedAlreadyFixed=0; const details=[];
+    for(const c of rows){
+      const isAffiliate = String(c.withdrawal_type||c.type||"").toLowerCase().includes("affiliate");
+      if(isAffiliate){ skippedAffiliate++; continue; } // LEAVE AFFILIATES
+      if(String(c.cancel_reason||"").includes("TOPUP-DONE")){ skippedAlreadyFixed++; continue; } // no double-pay
+      const shouldBe = _pointsRefund5(c); // wallet: 60000 points
+      const already = Number(c.points_used||0); // old buggy: 60
+      const need = shouldBe - already; // 60000 - 60 = 59940
+      if(need>0){
+        const balCol = _balCol5(c); // wallet_balance
+        prep(`UPDATE users SET ${balCol}=COALESCE(${balCol},0)+? WHERE id=?`).run(need, c.user_id);
+        try{prep(`INSERT INTO wallet_transactions (user_id,type,amount,description,created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id, need, `TOPUP V4-FIXED - Under-refund for withdrawal #${c.id} - was ${already} pts, should be ${shouldBe} pts`)}catch{}
+        try{prep(`UPDATE withdrawals SET cancel_reason=? WHERE id=?`).run((c.cancel_reason||"")+" | TOPUP-DONE", c.id)}catch{}
+        try{notify5(c.user_id,"Refund Corrected",`Your refund don correct. Your remaining ${need.toLocaleString()} points don enter your wallet now. Total refund: ${shouldBe.toLocaleString()} points.`)}catch{}
+        fixed++; totalTopup+=need;
+        details.push({user:c.username, withdrawal_type:c.withdrawal_type, withdrawal_id:c.id, was_refunded_points:already, should_be_points:shouldBe, topup_added_points:need});
+      }
+    }
+    return res.json({success:true,message:`Fixed ${fixed} wallet users. Added ${totalTopup} points total. Skipped ${skippedAffiliate} affiliate (left alone), ${skippedAlreadyFixed} already-fixed.`,fixed,totalTopup,skippedAffiliate,skippedAlreadyFixed,details});
+  }catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+function autoFixV4(){
+  try{
+    const prep=_prep5();
+    let fixed=0, refunded=0; const details=[];
+    const ACTIVE=`(LOWER(TRIM(status)) IN ('pending','awaiting','processing','requested','approved','waiting','in_progress'))`;
+    try{
+      const groups=prep(`SELECT LOWER(TRIM(username)) as keyname FROM withdrawals WHERE ${ACTIVE} AND username!='' AND username IS NOT NULL GROUP BY LOWER(TRIM(username)) HAVING COUNT(*)>1`).all();
+      for(const g of groups){
+        const rows=prep(`SELECT * FROM withdrawals WHERE LOWER(TRIM(username))=? AND ${ACTIVE} ORDER BY amount ASC, id ASC`).all(g.keyname);
+        if(rows.length<=1) continue;
+        const keep=rows[0];
+        for(const c of rows.slice(1)){
+          const amt=_cancelBigger5(prep, keep, c, 'AUTO V4 - Same username 2 withdrawals - bigger cancelled');
+          fixed++; refunded+=Number(amt||0);
+          details.push({type:"BY_USERNAME",user:keep.username,withdrawal_type:c.withdrawal_type,kept:'₦'+keep.amount+' #'+keep.id,cancelled:'₦'+c.amount+' #'+c.id,refunded:amt});
+        }
+      }
+    }catch(e){console.log("V4 username",e.message)}
+    try{
+      const groups=prep(`SELECT user_id FROM withdrawals WHERE ${ACTIVE} AND user_id IS NOT NULL GROUP BY user_id HAVING COUNT(*)>1`).all();
+      for(const g of groups){
+        const rows=prep(`SELECT * FROM withdrawals WHERE user_id=? AND ${ACTIVE} ORDER BY amount ASC, id ASC`).all(g.user_id);
+        if(rows.length<=1) continue;
+        const keep=rows[0];
+        for(const c of rows.slice(1)){
+          const amt=_cancelBigger5(prep, keep, c, 'AUTO V4 - Same user_id 2 withdrawals - bigger cancelled');
+          fixed++; refunded+=Number(amt||0);
+          details.push({type:"BY_USERID",user:keep.username,withdrawal_type:c.withdrawal_type,kept:'₦'+keep.amount,cancelled:'₦'+c.amount,refunded:amt});
+        }
+      }
+    }catch(e){console.log("V4 userid",e.message)}
+    try{
+      const groups=prep(`SELECT UPPER(TRIM(code)) as code FROM withdrawals WHERE ${ACTIVE} AND code!='' AND code IS NOT NULL GROUP BY UPPER(TRIM(code)) HAVING COUNT(*)>1`).all();
+      for(const g of groups){
+        const rows=prep(`SELECT * FROM withdrawals WHERE UPPER(TRIM(code))=UPPER(TRIM(?)) AND ${ACTIVE} ORDER BY amount ASC, id ASC`).all(g.code);
+        if(rows.length<=1) continue;
+        const keep=rows[0];
+        for(const c of rows.slice(1)){
+          const amt=_cancelBigger5(prep, keep, c, 'AUTO V4 - Duplicate code - bigger cancelled');
+          fixed++; refunded+=Number(amt||0);
+          details.push({type:"BY_CODE",code:g.code,withdrawal_type:c.withdrawal_type,kept:'₦'+keep.amount,cancelled:'₦'+c.amount,refunded:amt});
+        }
+      }
+    }catch(e){console.log("V4 code",e.message)}
+    return {fixed,refunded,details};
+  }catch(e){return {fixed:0,refunded:0,details:[{error:e.message}]}}
+}
+global.autoFixDuplicates5=autoFixV4; // V4 now na the main fixer (it uses fixed _cancelBigger5)
+force5("post","/api/fix-v4/fix",(req,res)=>{
+  try{const r=autoFixV4();return res.json({success:true,message:`Fixed ${r.fixed} duplicates. Refunded ${r.refunded}.`,fixed:r.fixed,refundedTotal:r.refunded,details:r.details});}catch(e){return res.status(500).json({success:false,message:e.message})}
+});
+force5("get","/admin-fix-v4",(req,res)=>{
+  res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5;text-align:center"><h2>🔍 FIX V4 - DEBUG ALL</h2><p>Wallet: 60000 pts = ₦6000 (x10) | Affiliate: LEAVE - ₦ only | Fix na for ALL wallet users</p><button onclick="list()" style="background:blue;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">1. LIST ALL AFFECTED</button><br><br><button onclick="topup()" style="background:orange;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">2. FIX OLD 60 -> 60000 TOPUP (ALL WALLET)</button><br><br><button onclick="fix()" style="background:green;color:white;padding:15px 30px;font-size:18px;border:none;border-radius:10px">3. FIX NOW V4 (new duplicates)</button><div id="o" style="margin-top:20px;text-align:left;background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading debug - no click yet...</div><script>async function list(){document.getElementById('o').innerText='Loading list...';const r=await fetch('/api/fix-v4/list-under-refund');const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}async function fix(){document.getElementById('o').innerText='Working...';const r=await fetch('/api/fix-v4/fix',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}async function topup(){document.getElementById('o').innerText='Working topup...';const r=await fetch('/api/fix-v4/fix-under-refund',{method:'POST'});const j=await r.json();document.getElementById('o').innerText=JSON.stringify(j,null,2);}fetch('/api/fix-v4/debug-all').then(r=>r.json()).then(j=>{document.getElementById('o').innerText=JSON.stringify(j,null,2)});</script></body></html>`);
+});
+
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
