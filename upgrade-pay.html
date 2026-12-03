@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Withdraw - JOVIA Network</title>
+<title>Upgrade to SUPER - Pay</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-bottom:40px}
@@ -12,125 +12,141 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
 .brand{font-weight:900;font-size:20px;color:#3b0758}.brand span{color:#ffc400}
 .card{background:#fff;border:1px solid #ebe6ef;border-radius:20px;padding:20px;margin-top:18px;box-shadow:0 8px 20px rgba(0,0,0,.05)}
 .title{font-size:20px;font-weight:900;margin-bottom:6px}.sub{font-size:12px;color:#756d7c;line-height:1.6;margin-bottom:14px}
-.balance-box{background:linear-gradient(135deg,#260038,#3b0758);color:#fff;border-radius:16px;padding:18px;margin:14px 0;text-align:center}
-.balance-label{font-size:11px;color:#d8cfe0;font-weight:800}
-.balance{font-size:30px;font-weight:900;margin-top:6px}
-label{font-size:11px;font-weight:800;color:#3b0758;display:block;margin:14px 0 6px}
-input,select{width:100%;padding:14px;border:1px solid #ebe6ef;border-radius:12px;font-size:13px;background:#faf8fb;outline:none}
-input:focus,select:focus{border-color:#3b0758;background:#fff}
-.btn{width:100%;border:none;padding:15px;border-radius:12px;font-weight:900;cursor:pointer;font-size:13px;margin-top:16px}
+.badge{display:inline-flex;padding:6px 12px;border-radius:20px;background:#fff7ed;border:1px solid #f59e0b;color:#92400e;font-size:11px;font-weight:900;margin-bottom:12px}
+.account-box{background:linear-gradient(135deg,#260038,#3b0758);color:#fff;border-radius:16px;padding:18px;margin:14px 0}
+.acc-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
+.acc-row:last-child{border:none}
+.acc-label{color:#d8cfe0;font-size:11px;min-width:110px}
+.acc-value{font-weight:900;letter-spacing:.3px;text-align:right;flex:1;word-break:break-all}
+.copy-btn{border:none;background:#ffc400;color:#281d00;padding:5px 10px;border-radius:8px;font-size:10px;font-weight:900;cursor:pointer;margin-left:8px;flex-shrink:0}
+.amount-box{background:#fef3c7;border:1px solid #fde68a;border-radius:12px;padding:12px;text-align:center;margin:12px 0}
+.amount{font-size:26px;font-weight:900;color:#92400e}
+.btn{width:100%;border:none;padding:14px;border-radius:12px;font-weight:900;cursor:pointer;font-size:13px;margin-top:10px}
 .btn-yellow{background:#ffc400;color:#281d00}
-.btn-outline{background:#fff;border:1px solid #ebe6ef;color:#3b0758;margin-top:10px}
-.note{font-size:11px;color:#756d7c;line-height:1.7;margin-top:12px;background:#faf8fb;padding:12px;border-radius:10px}
-.popup-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(18,7,24,.75);z-index:200;backdrop-filter:blur(5px)}
-.popup-overlay.show{display:flex}
-.popup-box{width:100%;max-width:385px;padding:29px 23px;background:#fff;border-radius:23px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)}
-.popup-btn{display:block;width:100%;padding:15px;border:none;border-radius:13px;background:#ffc400;color:#241900;font-weight:900;margin-top:16px;font-size:11px;cursor:pointer}
-.count-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 6px}
-.count-item{background:#f5f3f7;border:1px solid #ebe6ef;border-radius:13px;padding:12px 6px}
-.count-num{font-size:20px;font-weight:900;color:#260038;line-height:1}
-.count-label{font-size:9px;font-weight:800;color:#756d7c;margin-top:5px;text-transform:uppercase;letter-spacing:.5px}
+.btn-purple{background:#3b0758;color:#fff}
+.btn-outline{background:#fff;border:1px solid #ebe6ef;color:#3b0758}
+.note{font-size:11px;color:#756d7c;line-height:1.6;margin-top:12px;background:#faf8fb;padding:12px;border-radius:10px}
 </style>
 </head>
 <body>
-<div class="top"><div class="brand">JOVIA<span>.</span></div><a href="dashboard.html" style="font-size:11px;font-weight:800;text-decoration:none;color:#3b0758">← Back to Dashboard</a></div>
+<div class="top"><div class="brand">JOVIA<span>.</span></div><a href="jobs.html" style="font-size:11px;font-weight:800;text-decoration:none;color:#3b0758">← Back to Jobs</a></div>
 <div class="app">
   <div class="card">
-    <div class="title">Withdraw Funds</div>
-    <div class="sub">Request your earnings. Withdrawals are processed on the scheduled date.</div>
-    <div class="balance-box">
-      <div class="balance-label">AVAILABLE BALANCE</div>
-      <div class="balance" id="walletBalance">₦0</div>
+    <div id="typeBadge" class="badge">SUPER UPGRADE</div>
+    <div class="title" id="title">Upgrade to SUPER</div>
+    <div class="sub" id="subtitle">Pay to get unlimited jobs & videos. No daily limit.</div>
+    <div class="amount-box">
+      <div style="font-size:11px;color:#92400e;font-weight:800">AMOUNT TO PAY</div>
+      <div class="amount" id="amountText">₦12,000</div>
+      <div style="font-size:10px;color:#92400e;margin-top:4px" id="typeText">For Gold users → SUPER</div>
     </div>
-    <label>Amount to Withdraw (₦)</label>
-    <input type="number" id="amount" placeholder="e.g. 5000" min="1000">
-    <label>Bank Name</label>
-    <input type="text" id="bankName" placeholder="e.g. Moniepoint MFB">
-    <label>Account Number</label>
-    <input type="text" id="accountNumber" placeholder="10-digit account number" maxlength="10" inputmode="numeric">
-    <label>Account Name</label>
-    <input type="text" id="accountName" placeholder="Name on account">
-    <button class="btn btn-yellow" id="withdrawBtn">Request Withdrawal →</button>
-    <button class="btn btn-outline" onclick="location.href='dashboard.html'">← Back to Dashboard</button>
-    <div class="note"><strong>Note:</strong><br>• Minimum withdrawal: ₦1,000<br>• Withdrawals are processed on the 20th of every month.<br>• Make sure your bank details are correct.</div>
+    <div class="account-box">
+      <div style="font-size:11px;color:#d8cfe0;margin-bottom:8px;font-weight:800">PAY TO THIS ACCOUNT</div>
+      <div class="acc-row"><span class="acc-label">Bank Name</span><span class="acc-value">Moniepoint MFB<button class="copy-btn" onclick="copyText('Moniepoint MFB')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Account Number</span><span class="acc-value">3009736164<button class="copy-btn" onclick="copyText('3009736164')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Account Name</span><span class="acc-value">EASYTOP RELOADED SERVICES <button class="copy-btn" onclick="copyText('EASYTOP RELOADED SERVICES')">Copy</button></span></div>
+    </div>
+    <div class="note">
+      <strong>How to upgrade:</strong><br>
+      1. Pay exact amount to account above<br>
+      2. Click "I Have Made Payment" below<br>
+      3. You will be taken to Telegram @customer_support_team0001 — send proof + your username<br>
+      4. We will send you SUPER code immediately: <code>SUPER-XXXXXXXX</code><br>
+      5. Go to dashboard → Enter code → You become SUPER unlimited!<br><br>
+      <strong style="color:#3b0758">Pricing Locked:</strong><br>
+      • Silver (9k package) → SUPER = <strong>₦16,000</strong> = SUPER-SILVER code<br>
+      • Gold (15k package) → SUPER = <strong>₦12,000</strong> = SUPER-GOLD code<br>
+      • Wrong code type will be rejected automatically.
+    </div>
+    <button class="btn btn-yellow" id="paidBtn">✅ I Have Made Payment — Confirm</button>
+    <button class="btn btn-purple" id="supportBtn">💬 Contact Support on Telegram</button>
+    <button class="btn btn-outline" onclick="location.href='jobs.html'">← Back to Jobs</button>
+    <div style="margin-top:14px;text-align:center;font-size:10px;color:#9b939f">Your payment will be verified within 5-10 mins — @customer_support_team0001</div>
   </div>
 </div>
-
-<!-- ✅ ONLY SHOWS WHEN USER TAPS WITHDRAW BUTTON -->
-<div class="popup-overlay" id="withdrawPopup">
-  <div class="popup-box">
-    <div style="font-size:34px">📅</div>
-    <h3 style="margin-top:12px;font-size:16px;color:#2b1535">Withdrawal Scheduled</h3>
-    <p style="font-size:12px;color:#756d7c;margin-top:8px;line-height:1.8">Your withdrawal has been scheduled to <b style="color:#260038">20th of this month</b>.</p>
-    <p id="withdrawDateText" style="font-size:11px;color:#9b939f;margin-top:4px">20th December, 2026</p>
-    <div class="count-grid">
-      <div class="count-item"><div class="count-num" id="cdDays">00</div><div class="count-label">Days</div></div>
-      <div class="count-item"><div class="count-num" id="cdHours">00</div><div class="count-label">Hours</div></div>
-      <div class="count-item"><div class="count-num" id="cdMins">00</div><div class="count-label">Mins</div></div>
-      <div class="count-item"><div class="count-num" id="cdSecs">00</div><div class="count-label">Secs</div></div>
-    </div>
-    <p style="font-size:11px;color:#756d7c;line-height:1.7;margin-top:8px">Your request of <b id="withdrawAmountText" style="color:#260038">₦0</b> will be processed on the scheduled date. Please keep earning until then.</p>
-    <button type="button" id="withdrawPopupClose" class="popup-btn">Got It, Continue Earning →</button>
-  </div>
-</div>
-
 <script>
-const WITHDRAWAL_DAY = 20;
-let withdrawTimer = null;
-function getWithdrawalTarget(){
-  const now = new Date();
-  let target = new Date(now.getFullYear(), now.getMonth(), WITHDRAWAL_DAY, 0, 0, 0);
-  if(now.getDate() > WITHDRAWAL_DAY) target = new Date(now.getFullYear(), now.getMonth()+1, WITHDRAWAL_DAY, 0, 0, 0);
-  return target;
+function copyText(t){navigator.clipboard.writeText(t).then(()=>alert('Copied: '+t)).catch(()=>{prompt('Copy manually:',t);});}
+const TG_USERNAME = "customer_support_team0001";
+const TG_LINK = `https://t.me/${TG_USERNAME}`;
+const params = new URLSearchParams(location.search);
+let typeParam = (params.get('type') || '').toLowerCase();
+const amountEl = document.getElementById('amountText');
+const typeText = document.getElementById('typeText');
+const title = document.getElementById('title');
+const badge = document.getElementById('typeBadge');
+const subtitle = document.getElementById('subtitle');
+
+function applyPricing(finalType){
+  const isSilver = finalType.includes('silver') || finalType === 'super-silver' || finalType.includes('9k') || finalType === 'silver';
+  if(isSilver){
+    amountEl.textContent='₦16,000';
+    typeText.textContent='For Silver users (9k) → SUPER (Unlimited) = 16k';
+    title.textContent='Upgrade Silver (9k) → SUPER';
+    badge.textContent='SILVER → SUPER: ₦16,000';
+    subtitle.textContent='You are on Silver package (9k). Pay ₦16,000 to become SUPER unlimited.';
+    return 'super-silver';
+  } else {
+    amountEl.textContent='₦12,000';
+    typeText.textContent='For Gold users (15k) → SUPER (Unlimited) = 12k';
+    title.textContent='Upgrade Gold (15k) → SUPER';
+    badge.textContent='GOLD → SUPER: ₦12,000';
+    subtitle.textContent='You are on Gold package (15k). Pay ₦12,000 to become SUPER unlimited.';
+    return 'super-gold';
+  }
 }
-function updateWithdrawCountdown(){
-  const target = getWithdrawalTarget();
-  const now = new Date();
-  let diff = Math.max(0, target - now);
-  const d = Math.floor(diff / (1000*60*60*24));
-  const h = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
-  const m = Math.floor((diff % (1000*60*60)) / (1000*60));
-  const s = Math.floor((diff % (1000*60)) / 1000);
-  const pad = (n) => String(n).padStart(2,"0");
-  document.getElementById("cdDays").textContent = pad(d);
-  document.getElementById("cdHours").textContent = pad(h);
-  document.getElementById("cdMins").textContent = pad(m);
-  document.getElementById("cdSecs").textContent = pad(s);
-  document.getElementById("withdrawDateText").textContent = target.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"});
+
+// Try auto-detect from localStorage / user object
+let detectedType = typeParam;
+try{
+  const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
+  if(stored){
+    const pkg = String(stored.package || stored.plan || '').toLowerCase();
+    if(pkg.includes('silver') || pkg.includes('9')) detectedType = 'super-silver';
+    else if(pkg.includes('gold') || pkg.includes('15')) detectedType = 'super-gold';
+  }
+} catch(e){}
+
+// If still empty, try from ?package= param
+const pkgParam = (params.get('package') || '').toLowerCase();
+if(!detectedType && pkgParam){
+  if(pkgParam.includes('silver') || pkgParam.includes('9')) detectedType = 'super-silver';
+  else if(pkgParam.includes('gold') || pkgParam.includes('15')) detectedType = 'super-gold';
 }
-function openWithdrawPopup(amount){
-  document.getElementById("withdrawAmountText").textContent = "₦" + Number(amount||0).toLocaleString("en-NG");
-  updateWithdrawCountdown();
-  document.getElementById("withdrawPopup").classList.add("show");
-  if(withdrawTimer) clearInterval(withdrawTimer);
-  withdrawTimer = setInterval(updateWithdrawCountdown, 1000);
-}
-function closeWithdrawPopup(){
-  document.getElementById("withdrawPopup").classList.remove("show");
-  if(withdrawTimer){ clearInterval(withdrawTimer); withdrawTimer = null; }
-}
-document.getElementById("withdrawBtn").addEventListener("click", ()=>{
-  const amount = Number(document.getElementById("amount").value || 0);
-  const bank = document.getElementById("bankName").value.trim();
-  const accNum = document.getElementById("accountNumber").value.trim();
-  const accName = document.getElementById("accountName").value.trim();
-  if(!amount || amount < 1000){ alert("Enter amount of at least ₦1,000"); return; }
-  if(!bank || !accNum || !accName){ alert("Please fill all bank details"); return; }
-  if(accNum.length !== 10){ alert("Account number must be 10 digits"); return; }
-  // Here you go call your real API: /api/withdraw
-  // For now, show scheduled popup
-  openWithdrawPopup(amount);
-});
-document.getElementById("withdrawPopupClose").addEventListener("click", closeWithdrawPopup);
-document.getElementById("withdrawPopup").addEventListener("click", (e)=>{ if(e.target.id==="withdrawPopup") closeWithdrawPopup(); });
-document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") closeWithdrawPopup(); });
-// Load wallet balance if logged in
-fetch('/api/me',{credentials:'include'}).then(r=>r.json()).then(d=>{
-  const u = d.user || d;
-  if(u && (u.wallet_balance ?? u.walletBalance) != null){
-    document.getElementById("walletBalance").textContent = "₦" + Number(u.wallet_balance ?? u.walletBalance).toLocaleString("en-NG");
+
+// Default to gold if still empty, but pricing is now locked and backend will reject wrong type
+if(!detectedType) detectedType = 'super-gold';
+
+let finalType = applyPricing(detectedType);
+
+// Also try fetch /api/me to be 100% sure (if logged in)
+fetch('/api/me', {credentials:'include'}).then(r=>r.json()).then(data=>{
+  const u = data.user || data;
+  if(u && (u.package || u.plan)){
+    const p = String(u.package || u.plan || '').toLowerCase();
+    if(p.includes('silver') || p.includes('9')) finalType = applyPricing('super-silver');
+    else if(p.includes('gold') || p.includes('15')) finalType = applyPricing('super-gold');
   }
 }).catch(()=>{});
+
+document.getElementById('supportBtn').addEventListener('click', ()=>{window.open(TG_LINK,'_blank');});
+document.getElementById('paidBtn').addEventListener('click', ()=>{
+  const amount = amountEl.textContent;
+  let usernameHint = '[TYPE YOUR USERNAME HERE]';
+  try{
+    const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
+    if(stored && (stored.username || stored.full_name || stored.email)){
+      usernameHint = stored.username || stored.full_name || stored.email;
+    }
+  } catch(e){}
+  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${amount} for ${finalType.toUpperCase()} upgrade (${finalType === 'super-silver' ? 'Silver 9k -> SUPER 16k' : 'Gold 15k -> SUPER 12k'}). My Jovia username is: ${usernameHint}. I paid to 1850772192 Kredi MFB. Please send me ${finalType.toUpperCase()} code. Here is my proof:`;
+  const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(msg)}`;
+  window.open(tgLink, '_blank');
+  setTimeout(()=>{
+    if(confirm('✅ Payment confirmation sent to Telegram! Have you sent proof? Click OK to go back to dashboard to enter your SUPER code once you receive it.')){
+      location.href='dashboard.html';
+    }
+  }, 800);
+});
 </script>
 </body>
 </html>
