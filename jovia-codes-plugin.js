@@ -24,6 +24,27 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  console.log(`✅ Added ${method.toUpperCase()} ${path}`);
  };
 
+ // ✅ FIX 3: forceAdd - delete old Main Server route first, then add fixed one
+ const forceAdd = (method, path,...handlers) => {
+ try{
+ if(app._router && app._router.stack){
+ const before = app._router.stack.length;
+ app._router.stack = app._router.stack.filter(layer => {
+ if(!layer.route) return true;
+ const routeMethod = Object.keys(layer.route.methods)[0];
+ if(layer.route.path === path && routeMethod === method.toLowerCase()){
+ console.log(`🗑️ forceAdd removing old ${method.toUpperCase()} ${path}`);
+ return false;
+ }
+ return true;
+ });
+ if(app._router.stack.length !== before) console.log(`♻️ forceAdd cleared old ${method.toUpperCase()} ${path}`);
+ }
+ }catch(e){ console.log("forceAdd clean error", e.message); }
+ app[method](path,...handlers);
+ console.log(`✅ forceAdd Added ${method.toUpperCase()} ${path}`);
+ };
+
  // ===== CREATE TABLES =====
  db.exec(`CREATE TABLE IF NOT EXISTS jovia_codes (
  code TEXT PRIMARY KEY, type TEXT NOT NULL, price INTEGER DEFAULT 0,
@@ -115,7 +136,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  channel_text TEXT DEFAULT 'Join Channel',
  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
  );`);
- // ✅ WITHDRAWALS + CONVERSION + CODE TRACKING
  db.exec(`CREATE TABLE IF NOT EXISTS withdrawals (
  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, email TEXT,
  amount INTEGER DEFAULT 0, points_used INTEGER DEFAULT 0, converted_amount INTEGER DEFAULT 0, conversion_rate INTEGER DEFAULT 10,
@@ -131,7 +151,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  if(!wc.includes("converted_amount")) db.exec("ALTER TABLE withdrawals ADD COLUMN converted_amount INTEGER DEFAULT 0");
  if(!wc.includes("conversion_rate")) db.exec("ALTER TABLE withdrawals ADD COLUMN conversion_rate INTEGER DEFAULT 10");
  if(!wc.includes("withdrawal_type")) db.exec("ALTER TABLE withdrawals ADD COLUMN withdrawal_type TEXT DEFAULT 'affiliate'");
- // ✅ FIX: save code so duplicate fit trace
  if(!wc.includes("code")) db.exec("ALTER TABLE withdrawals ADD COLUMN code TEXT DEFAULT ''");
  if(!wc.includes("duplicate_of")) db.exec("ALTER TABLE withdrawals ADD COLUMN duplicate_of INTEGER DEFAULT 0");
  if(!wc.includes("cancel_reason")) db.exec("ALTER TABLE withdrawals ADD COLUMN cancel_reason TEXT DEFAULT ''");
@@ -144,7 +163,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  try{ db.exec(`ALTER TABLE game_withdrawals ADD COLUMN original_amount INTEGER DEFAULT 0`); }catch{}
  try{ db.exec(`ALTER TABLE game_withdrawals ADD COLUMN fee_percent INTEGER DEFAULT 0`); }catch{}
 
- // ===== PREVENTION: BLOCK DUPLICATE SUPER JOBS SAME DAY =====
  try{
  db.exec(`CREATE INDEX IF NOT EXISTS idx_wallet_job_dup ON wallet_transactions(user_id, description, type, created_at)`);
  db.exec(`DROP TRIGGER IF EXISTS no_dup_job_reward`);
@@ -342,6 +360,20 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  const used=Number(row.used)===1; const redeemer=used?getRedeemer(row):null;
  return { code: row.code, type: row.type, price: row.price, used, status: used?"USED":"UNUSED", used_by: row.used_by||"", used_by_name: redeemer?.name||row.used_by_name||"", used_by_email: redeemer?.email||row.used_by_email||"", used_by_id: redeemer?.id??row.used_by_id??null, used_by_display: redeemer?.display||row.used_by||"", user_details: used?{ name: redeemer.name||"Name not saved", email: redeemer.email||"", user_id: redeemer.id, display: redeemer.display, full_user: redeemer.user }:null, created_at: row.created_at||null, used_at: row.used_at||null };
  };
+ // ✅ FIX 2: Sync used codes from withdrawals table
+ const syncUsedCodes = () => {
+ try{
+ const rows = db.prepare(`SELECT code, user_id, username, email FROM withdrawals WHERE code!='' AND code IS NOT NULL`).all();
+ let updated = 0;
+ for(const w of rows){
+ const r = db.prepare(`UPDATE jovia_codes SET used=1, used_by_id=COALESCE(used_by_id, ?), used_by=?, used_by_email=COALESCE(used_by_email, ?), used_at=COALESCE(used_at, datetime('now')) WHERE code=? AND used=0`).run(w.user_id, w.username||'', w.email||'', w.code);
+ if(r.changes>0) updated++;
+ }
+ if(updated>0) console.log(`🔄 syncUsedCodes: ${updated} codes turned ACTIVE -> USED`);
+ return { updated, checked: rows.length };
+ }catch(e){ console.log("syncUsedCodes error", e.message); return { updated:0, checked:0 }; }
+ };
+ syncUsedCodes();
  const getOrCreateGameAccount = (userId) => {
  let acc = db.prepare(`SELECT * FROM jovia_game_accounts WHERE user_id = ?`).get(userId);
  if(!acc){ db.prepare(`INSERT INTO jovia_game_accounts (user_id, game_balance, points) VALUES (?, 0, 0)`).run(userId); acc = db.prepare(`SELECT * FROM jovia_game_accounts WHERE user_id = ?`).get(userId); }
@@ -653,6 +685,11 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(500).json({success:false,message:"Could not generate."}); }
  });
  safeAdd("get","/api/admin/codes/list",adminGuard,(req,res)=>{ const rows=db.prepare(`SELECT * FROM jovia_codes ORDER BY created_at DESC`).all(); return res.json({success:true,total:rows.length,codes:rows.map(safeCodeRecord)}); });
+ // ✅ FIX 2: Manual sync endpoint
+ safeAdd("post","/api/admin/codes/sync-used", adminGuard, (req,res)=>{
+ const result = syncUsedCodes();
+ return res.json({success:true, message:`Synced ${result.updated} codes from withdrawals to USED`,...result});
+ });
  safeAdd("get","/api/admin/codes/check/:code",adminGuard,(req,res)=>{ const row=db.prepare(`SELECT * FROM jovia_codes WHERE code=?`).get(normalizeCode(req.params.code)); if(!row) return res.status(404).json({success:false}); return res.json({success:true,exists:true,...safeCodeRecord(row)}); });
  safeAdd("post","/api/admin/codes/reset", adminGuard, (req,res)=>{
  try{
@@ -818,7 +855,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  if(hasColumn("status")){ sets.push("status=?"); vals.push("active"); }
  vals.push(user.id);
  db.prepare(`UPDATE users SET ${sets.join(",")} WHERE id=?`).run(...vals);
- // ✅ ATOMIC CLAIM
  const claimed = db.prepare(`UPDATE jovia_codes SET used=1,used_by=?,used_by_name=?,used_by_email=?,used_by_id=?,used_at=datetime('now') WHERE code=? AND used=0`).run(sure.display,sure.sureName,sure.sureEmail,sure.id,raw);
  if(claimed.changes===0) throw new Error("This code don already use by another person");
  if(upline && code.price) creditUpline(upline.id, Number(code.price)||0, user.id, `${currentPackage} -> ${target.toLowerCase()}`);
@@ -828,8 +864,8 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(400).json({success:false,message:e.message}); }
  });
 
- // ===== ✅ WITHDRAW CODE - REGULAR ONLY - VERIFY ONLY, NO LOCK HERE =====
- safeAdd("post","/api/withdraw/apply",userGuard,(req,res)=>{
+ // ✅ FIX 1+3: WITHDRAW CODE - forceAdd so Main Server old route no fit bypass
+ forceAdd("post","/api/withdraw/apply",userGuard,(req,res)=>{
  const raw=normalizeCode(req.body?.code);
  if(String(req.body?.withdrawalType||req.body?.type||"").toLowerCase().includes("affiliate")){
  return res.json({success:true,message:"Affiliate - No code needed",code:null});
@@ -840,13 +876,16 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  const row=db.prepare("SELECT * FROM jovia_codes WHERE code=?").get(raw);
  if(!row) return res.status(400).json({success:false,message:"INVALID CODE"});
  if(row.type!=="withdraw") return res.status(400).json({success:false,message:"WRONG CODE TYPE - Use Withdrawal Code (JOVIA-XXXXXX)"});
- if(Number(row.used)===1) return res.status(400).json({success:false,message:`This code don already use by ${getRedeemer(row).display} - buy new code`});
+ if(Number(row.used)===1) return res.status(400).json({success:false,message:`This code don already use - buy new code`});
+ // ✅ FIX 1: Even if code table say UNUSED, if e don enter withdrawals table, e don use
+ const alreadyInWD = db.prepare(`SELECT id, username, email FROM withdrawals WHERE code=? LIMIT 1`).get(raw);
+ if(alreadyInWD) return res.status(400).json({success:false,message:`This code don already use - buy new code`});
  return res.json({success:true,message:"Code verified - go to conversion page",code:safeCodeRecord(row)});
  }catch(e){ return res.status(400).json({success:false,message:e.message}); }
  });
 
- // ===== ✅ WITHDRAWALS - AFFILIATE DIRECT, REGULAR CONVERSION - ATOMIC ONE-TIME CODE =====
- safeAdd("post","/api/withdrawals", userGuard, (req,res)=>{
+ // ✅ FIX 1+3: WITHDRAWALS - forceAdd + ATOMIC ONE-TIME CODE
+ forceAdd("post","/api/withdrawals", userGuard, (req,res)=>{
  try{
  const user = db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
  if(!user) return res.status(404).json({success:false, message:"User not found"});
@@ -883,15 +922,17 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  if(!isAff){
  if(!code || code==="AFFILIATE_NO_CODE") return res.status(400).json({success:false, message:"Withdrawal code required for Regular"});
  }
- // ✅ ATOMIC: claim code + deduct + insert withdrawal in ONE transaction
  const info = db.transaction(()=>{
  if(code && !isAff){
  const row = db.prepare("SELECT * FROM jovia_codes WHERE code=?").get(code);
  if(!row) throw new Error("Invalid withdrawal code");
  if(row.type!=="withdraw") throw new Error("Wrong code type");
+ // ✅ FIX 1: Block reuse even if used=0 but already in withdrawals
+ const dupWD = db.prepare(`SELECT id FROM withdrawals WHERE code=? LIMIT 1`).get(code);
+ if(dupWD) throw new Error("This code don already use - buy new code");
  const sure = getSureUser(user);
  const claimed = db.prepare(`UPDATE jovia_codes SET used=1,used_by=?,used_by_name=?,used_by_email=?,used_by_id=?,used_at=datetime('now') WHERE code=? AND used=0`).run(sure.display,sure.sureName,sure.sureEmail,sure.id,code);
- if(claimed.changes===0) throw new Error("This code don already use by another person - buy new code");
+ if(claimed.changes===0) throw new Error("This code don already use - buy new code");
  }
  db.prepare(`UPDATE users SET ${balCol} = COALESCE(${balCol},0) - ? WHERE id=?`).run(pointsUsed, user.id);
  const ins = db.prepare(`INSERT INTO withdrawals (user_id, username, email, amount, points_used, converted_amount, conversion_rate, withdrawal_type, type, country, method, bank_name, account_name, account_number, status, code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?)`).run(
@@ -919,7 +960,7 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  return res.json({success:true, message:`Withdrawal request submitted: ${pointsUsed.toLocaleString()} points = ₦${nairaAmount.toLocaleString()} go drop for your account.`, withdrawal:{id:info.lastInsertRowid, points_used:pointsUsed, amount:nairaAmount, converted_amount:nairaAmount}});
  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
  });
- safeAdd("get","/api/withdrawals", userGuard, (req,res)=>{
+ forceAdd("get","/api/withdrawals", userGuard, (req,res)=>{
  try{
  const rows = db.prepare("SELECT * FROM withdrawals WHERE user_id=? ORDER BY id DESC LIMIT 20").all(req.user.id);
  return res.json({success:true, withdrawals: rows});
@@ -932,7 +973,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
 
- // ===== ✅ NEW: WITHDRAWAL LIST WITH PACKAGE - GOLD / SILVER / SUPER =====
  safeAdd("get","/api/admin/withdrawals/with-packages", adminGuard, (req,res)=>{
  try{
  const rows = db.prepare(`
@@ -955,7 +995,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
 
- // ===== ✅ NEW: FIX DUPLICATE CODES - KEEP SMALL, CANCEL HIGHER, REFUND FULLY =====
  safeAdd("post","/api/admin/withdrawals/fix-duplicate-codes", adminGuard, (req,res)=>{
  try{
  let fixed=0, refundedTotal=0; const details=[];
@@ -981,7 +1020,6 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
 
- // Admin approve / reject withdrawal - pay converted naira only
  safeAdd("post","/api/admin/withdrawals/action", adminGuard, (req,res)=>{
  try{
  const id = Number(req.body?.id||req.body?.withdrawalId||0);
@@ -1217,4 +1255,3 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ console.log("⚠️ Server 3 not loaded yet (create jovia-server3.js):", e.message); }
  console.log("✅ FINAL WITH PREVENTION + ONE-TIME WITHDRAW CODE FIX - No duplicate SUPER jobs same day - Prices 3000/8000/13000 - Gold->Silver REMOVED - Bonus to AFFILIATE - Withdraw Conversion ÷10 - Build go succeed");
 };
-
