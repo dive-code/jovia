@@ -880,7 +880,7 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  }catch(e){ return res.status(400).json({success:false,message:e.message}); }
  });
 
- // ✅ FIX 1+3: WITHDRAW CODE - forceAdd so Main Server old route no fit bypass
+// ✅ FIX: WITHDRAW CODE - EXPIRE INSTANTLY ON APPLY
  forceAdd("post","/api/withdraw/apply",userGuard,(req,res)=>{
  const raw=normalizeCode(req.body?.code);
  if(String(req.body?.withdrawalType||req.body?.type||"").toLowerCase().includes("affiliate")){
@@ -890,17 +890,18 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  const user=db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
  if(isSuspendedStatus(user.account_status||user.status)) return res.status(403).json({success:false,message:"⛔ SUSPENDED"});
  const row=db.prepare("SELECT * FROM jovia_codes WHERE code=?").get(raw);
- if(!row) return res.status(400).json({success:false,message:"INVALID CODE"});
- if(row.type!=="withdraw") return res.status(400).json({success:false,message:"WRONG CODE TYPE - Use Withdrawal Code (JOVIA-XXXXXX)"});
- if(Number(row.used)===1) return res.status(400).json({success:false,message:`This code don already use - buy new code`});
- // ✅ FIX 1: Even if code table say UNUSED, if e don enter withdrawals table, e don use
- const alreadyInWD = db.prepare(`SELECT id, username, email FROM withdrawals WHERE code=? LIMIT 1`).get(raw);
- if(alreadyInWD) return res.status(400).json({success:false,message:`This code don already use - buy new code`});
- return res.json({success:true,message:"Code verified - go to conversion page",code:safeCodeRecord(row)});
- }catch(e){ return res.status(400).json({success:false,message:e.message}); }
+ if(!row) return res.status(400).json({success:false,message:"Code used already, purchase new one"});
+ if(row.type!=="withdraw") return res.status(400).json({success:false,message:"Code used already, purchase new one"});
+ const sure=getSureUser(user);
+ const claimed=db.prepare(`UPDATE jovia_codes SET used=1,used_by=?,used_by_name=?,used_by_email=?,used_by_id=?,used_at=datetime('now') WHERE code=? AND used=0`).run(sure.display,sure.sureName,sure.sureEmail,sure.id,raw);
+ if(claimed.changes===0) return res.status(400).json({success:false,message:"Code used already, purchase new one"});
+ try{ db.prepare(`INSERT INTO withdrawals (user_id, username, email, amount, points_used, converted_amount, status, code) VALUES (?,?,?,?,0,0,'code_locked',?)`).run(user.id, user.username, user.email, raw); }catch{}
+ const fresh=db.prepare("SELECT * FROM jovia_codes WHERE code=?").get(raw);
+ return res.json({success:true,message:"Code verified - code don expire now",code:safeCodeRecord(fresh)});
+ }catch(e){ return res.status(400).json({success:false,message:"Code used already, purchase new one"}); }
  });
 
- // ✅ FIX 1+3: WITHDRAWALS - forceAdd + ATOMIC ONE-TIME CODE
+ // ✅ FIX: WITHDRAWALS - ONE-TIME CODE, ACCEPT SAME USER LOCK
  forceAdd("post","/api/withdrawals", userGuard, (req,res)=>{
  try{
  const user = db.prepare("SELECT * FROM users WHERE id=?").get(req.user.id);
@@ -941,14 +942,18 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  const info = db.transaction(()=>{
  if(code && !isAff){
  const row = db.prepare("SELECT * FROM jovia_codes WHERE code=?").get(code);
- if(!row) throw new Error("Invalid withdrawal code");
- if(row.type!=="withdraw") throw new Error("Wrong code type");
- // ✅ FIX 1: Block reuse even if used=0 but already in withdrawals
- const dupWD = db.prepare(`SELECT id FROM withdrawals WHERE code=? LIMIT 1`).get(code);
- if(dupWD) throw new Error("This code don already use - buy new code");
+ if(!row) throw new Error("Code used already, purchase new one");
+ if(row.type!=="withdraw") throw new Error("Code used already, purchase new one");
+ const dupWD = db.prepare(`SELECT id FROM withdrawals WHERE code=? AND status != 'code_locked' LIMIT 1`).get(code);
+ if(dupWD) throw new Error("Code used already, purchase new one");
+ const myLock = db.prepare(`SELECT id FROM withdrawals WHERE code=? AND user_id=? AND status='code_locked' LIMIT 1`).get(code, user.id);
+ if(myLock){
+ db.prepare(`DELETE FROM withdrawals WHERE id=?`).run(myLock.id);
+ } else {
  const sure = getSureUser(user);
  const claimed = db.prepare(`UPDATE jovia_codes SET used=1,used_by=?,used_by_name=?,used_by_email=?,used_by_id=?,used_at=datetime('now') WHERE code=? AND used=0`).run(sure.display,sure.sureName,sure.sureEmail,sure.id,code);
- if(claimed.changes===0) throw new Error("This code don already use - buy new code");
+ if(claimed.changes===0) throw new Error("Code used already, purchase new one");
+ }
  }
  db.prepare(`UPDATE users SET ${balCol} = COALESCE(${balCol},0) - ? WHERE id=?`).run(pointsUsed, user.id);
  const ins = db.prepare(`INSERT INTO withdrawals (user_id, username, email, amount, points_used, converted_amount, conversion_rate, withdrawal_type, type, country, method, bank_name, account_name, account_number, status, code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?)`).run(
@@ -978,13 +983,13 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  });
  forceAdd("get","/api/withdrawals", userGuard, (req,res)=>{
  try{
- const rows = db.prepare("SELECT * FROM withdrawals WHERE user_id=? ORDER BY id DESC LIMIT 20").all(req.user.id);
+ const rows = db.prepare("SELECT * FROM withdrawals WHERE user_id=? AND status != 'code_locked' ORDER BY id DESC LIMIT 20").all(req.user.id);
  return res.json({success:true, withdrawals: rows});
  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
  safeAdd("get","/api/admin/withdrawals", adminGuard, (req,res)=>{
  try{
- const rows = db.prepare("SELECT * FROM withdrawals ORDER BY id DESC LIMIT 200").all();
+ const rows = db.prepare("SELECT * FROM withdrawals WHERE status != 'code_locked' ORDER BY id DESC LIMIT 200").all();
  return res.json({success:true, withdrawals: rows, total: rows.length});
  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
@@ -999,6 +1004,7 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  w.bank_name, w.account_name, w.account_number, w.cancel_reason
  FROM withdrawals w
  LEFT JOIN users u ON u.id = w.user_id
+ WHERE w.status != 'code_locked'
  ORDER BY w.id DESC LIMIT 300
  `).all();
  const byCode = {};
@@ -1012,28 +1018,7 @@ module.exports = (app, db, requireUser, requireAdmin) => {
  });
 
  safeAdd("post","/api/admin/withdrawals/fix-duplicate-codes", adminGuard, (req,res)=>{
- try{
- let fixed=0, refundedTotal=0; const details=[];
- const dups = db.prepare(`SELECT code FROM withdrawals WHERE code!='' AND code IS NOT NULL AND status='pending' GROUP BY code HAVING COUNT(*)>1`).all();
- for(const d of dups){
- const rows = db.prepare(`SELECT * FROM withdrawals WHERE code=? AND status='pending' ORDER BY amount ASC, id ASC`).all(d.code);
- const keep = rows[0];
- const toCancel = rows.slice(1);
- for(const c of toCancel){
- db.transaction(()=>{
- db.prepare(`UPDATE withdrawals SET status='rejected', cancel_reason='Duplicate code - higher figure cancelled, small one kept', duplicate_of=? WHERE id=?`).run(keep.id, c.id);
- const balCol = String(c.withdrawal_type||"affiliate").includes("affiliate") ? "affiliate_balance": "wallet_balance";
- db.prepare(`UPDATE users SET ${balCol} = COALESCE(${balCol},0) + ? WHERE id=?`).run(Number(c.points_used||0), c.user_id);
- try{ db.prepare(`INSERT INTO wallet_transactions (user_id, type, amount, description, created_at) VALUES (?, 'withdrawal_refund', ?, ?, datetime('now'))`).run(c.user_id, Number(c.points_used||0), `Refund - Duplicate code ${c.code} cancelled, kept smaller withdrawal #${keep.id} - FULL REFUND converted ${c.points_used} points = ₦${c.amount}`); }catch{}
- try{ notifyUser(c.user_id, "Withdrawal Cancelled - Duplicate Code", `Your withdrawal of ₦${Number(c.amount).toLocaleString()} with code ${c.code} was cancelled because the code was already used. Your ${Number(c.points_used).toLocaleString()} points don fully refund back to your balance. The smaller withdrawal was kept.`); }catch{}
- })();
- refundedTotal += Number(c.points_used||0);
- fixed++;
- details.push({code:d.code, kept_id:keep.id, kept_amount:keep.amount, kept_user:keep.username, kept_package:"", cancelled_id:c.id, cancelled_amount:c.amount, cancelled_user:c.username, refunded_points:c.points_used, refunded_naira:c.amount});
- }
- }
- return res.json({success:true, message:`Fixed ${fixed} duplicate withdrawals. Refunded ${refundedTotal} points fully.`, fixed, refundedTotal, details});
- }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+ return res.json({success:false,message:"Disabled - Code used already, purchase new one"});
  });
 
  safeAdd("post","/api/admin/withdrawals/action", adminGuard, (req,res)=>{
