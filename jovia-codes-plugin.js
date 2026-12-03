@@ -700,6 +700,12 @@ module.exports = (app, db, requireUser, requireAdmin) => {
      return res.json({success:true, message:`Expired ${r.changes} old codes - all don turn USED now. Generate fresh codes.`, expired: r.changes});
    }catch(e){ return res.status(500).json({success:false,message:e.message}); }
  });
+ safeAdd("get","/api/admin/codes/expire-all-old", adminGuard, (req,res)=>{
+  try{
+    const r = db.prepare(`UPDATE jovia_codes SET used=1, used_by='EXPIRED-OLD', used_by_name='Expired - Old code already used', used_at=COALESCE(used_at, datetime('now')) WHERE used=0`).run();
+    return res.json({success:true, message:`Expired ${r.changes} old codes - all don turn USED now. Generate fresh codes.`, expired: r.changes});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
  safeAdd("get","/api/admin/codes/check/:code",adminGuard,(req,res)=>{ const row=db.prepare(`SELECT * FROM jovia_codes WHERE code=?`).get(normalizeCode(req.params.code)); if(!row) return res.status(404).json({success:false}); return res.json({success:true,exists:true,...safeCodeRecord(row)}); });
  safeAdd("post","/api/admin/codes/reset", adminGuard, (req,res)=>{
  try{
