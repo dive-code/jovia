@@ -40,9 +40,6 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .summary-value{font-size:clamp(13px,3.5vw,19px);font-weight:900;overflow-wrap:anywhere}
 .daily-earned{position:relative;z-index:1;margin-top:15px;font-size:11px;font-weight:600;color:#e1d7e8}
 .small-tag{display:inline-flex;border-radius:8px;padding:6px 10px;font-size:9px;font-weight:900;background:#f5f3f7;color:var(--m)}
-/* ✅ WITHDRAWAL LOCKED - FOR SILVER/GOLD */
-.withdraw-locked{position:relative;z-index:1;margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.12);border:1px dashed rgba(255,196,0,.6);text-align:center;font-size:11px;line-height:1.7;color:#fff}
-.withdraw-locked a{display:inline-block;margin-top:8px;background:linear-gradient(135deg,#ff9a00,#ffd83d);color:#3a2600;padding:9px 16px;border-radius:20px;font-size:10px;font-weight:900}
 .section{background:var(--c);border:1px solid var(--b);border-radius:20px;margin-bottom:20px;overflow:hidden;box-shadow:var(--shadow)}
 .section-header{padding:19px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(180deg,#fff,#fdfcff)}
 .section-title{font-size:14px;font-weight:900;color:#2b1535;letter-spacing:-.2px}
@@ -130,8 +127,6 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outli
   <div id="dailyEarnedText" class="daily-earned">Earned today: ₦0</div>
   <!-- ✅ NEXT WITHDRAWAL - SUPER ONLY, hidden by default -->
   <div id="withdrawDateBox" style="display:none;position:relative;z-index:1;margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,196,0,.15);border:1px solid rgba(255,196,0,.4);font-size:11px;line-height:1.7">📅 <b style="color:#ffc400">Next Withdrawal: 20th Dec, 2026</b><br><span id="withdrawCountdown" style="color:#e1d7e8">Withdrawal go open on 20th of this month.</span></div>
-  <!-- ✅ LOCKED - FOR SILVER / GOLD -->
-  <div id="withdrawLocked" class="withdraw-locked" style="display:none">🔒 Withdrawal na for <b>SUPER</b> users only.<br>Upgrade to SUPER to unlock withdrawal.<br><a href="upgrade-pay.html">Upgrade to SUPER →</a></div>
   <div id="superActiveBadge" style="display:none;margin-top:10px" class="small-tag">👑 SUPER ACTIVE</div>
 </section>
 <section class="section" id="videoSection">
@@ -185,8 +180,8 @@ function normalizePlan(v){const p=String(v||"").toLowerCase().trim();if(p.includ
 function isSuperUser(u=currentUser){if(!u)return false;return String(u.package||u.plan||"").toLowerCase().trim()==="super"||Number(u.is_super)===1;}
 function getCurrentPlan(){return isSuperUser()?"Super":normalizePlan(currentUser?.package||currentUser?.plan||"Silver");}
 function isSuperPlan(){return isSuperUser();}
-// ✅ WITHDRAWAL VISIBILITY - SUPER ONLY
-function updateWithdrawVisibility(){const s=isSuperUser();const box=document.getElementById("withdrawDateBox");const locked=document.getElementById("withdrawLocked");if(box)box.style.display=s?"block":"none";if(locked)locked.style.display=s?"none":"block";if(s)updateWithdrawCountdown();}
+// ✅ WITHDRAWAL VISIBILITY - SUPER ONLY, NOTHING FOR GOLD/SILVER
+function updateWithdrawVisibility(){const s=isSuperUser();const box=document.getElementById("withdrawDateBox");if(box)box.style.display=s?"block":"none";if(s)updateWithdrawCountdown();}
 function getPlanLimits(plan){return PLAN_CONFIG[normalizePlan(plan)]||PLAN_CONFIG.Silver;}
 function getAccountStatus(u){return String(u?.account_status||u?.status||"").toLowerCase().trim();}
 function isSuspended(u){return ["suspended","banned","blocked"].includes(getAccountStatus(u));}
