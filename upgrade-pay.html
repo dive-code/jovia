@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Upgrade to SUPER - Pay</title>
+<title>Upgrade - Pay</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-bottom:40px}
@@ -26,20 +26,60 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
 .btn-purple{background:#3b0758;color:#fff}
 .btn-outline{background:#fff;border:1px solid #ebe6ef;color:#3b0758}
 .note{font-size:11px;color:#756d7c;line-height:1.6;margin-top:12px;background:#faf8fb;padding:12px;border-radius:10px}
+.opay-warning{background:#fee2e2;border:1px solid #fecaca;border-radius:12px;padding:13px 14px;margin:12px 0;font-size:12px;line-height:1.6;color:#991b1b}
+.opay-warning strong{font-size:13px}
+.choose-label{font-size:11px;font-weight:900;color:#3b0758;margin:14px 0 8px;letter-spacing:.3px}
+.opt{width:100%;text-align:left;background:#fff;border:2px solid #ebe6ef;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.opt.active{border-color:#3b0758;background:#fdfcff;box-shadow:0 5px 15px rgba(59,7,88,.08)}
+.opt-title{font-size:14px;font-weight:900}
+.opt-desc{font-size:11px;color:#756d7c;margin-top:4px;line-height:1.5}
+.opt-price{font-size:17px;font-weight:900;color:#92400e;white-space:nowrap}
+.opt-check{width:22px;height:22px;border-radius:50%;border:2px solid #ebe6ef;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.opt.active .opt-check{background:#3b0758;border-color:#3b0758;color:#fff}
 </style>
 </head>
 <body>
 <div class="top"><div class="brand">JOVIA<span>.</span></div><a href="jobs.html" style="font-size:11px;font-weight:800;text-decoration:none;color:#3b0758">← Back to Jobs</a></div>
 <div class="app">
   <div class="card">
-    <div id="typeBadge" class="badge">SUPER UPGRADE</div>
-    <div class="title" id="title">Upgrade to SUPER</div>
-    <div class="sub" id="subtitle">Pay to get unlimited jobs & videos. No daily limit.</div>
+    <div id="typeBadge" class="badge">UPGRADE</div>
+    <div class="title" id="title">Upgrade Account</div>
+    <div class="sub" id="subtitle">Choose your upgrade option below.</div>
+
+    <!-- SILVER: 2 OPTIONS / GOLD: 1 OPTION (JS controls visibility) -->
+    <div id="chooseBox">
+      <div class="choose-label" id="chooseLabel">SELECT UPGRADE OPTION:</div>
+
+      <button type="button" class="opt" id="optGold" data-type="silver-gold">
+        <span style="flex:1">
+          <span class="opt-title">🥈 Upgrade to GOLD</span>
+          <span class="opt-desc" style="display:block">Silver (9k) → Gold (15k)<br>More daily tasks + higher limit</span>
+        </span>
+        <span style="display:flex;align-items:center;gap:10px"><span class="opt-price">₦7,000</span><span class="opt-check">✓</span></span>
+      </button>
+
+      <button type="button" class="opt" id="optSuper" data-type="super-silver">
+        <span style="flex:1">
+          <span class="opt-title">👑 Upgrade to SUPER</span>
+          <span class="opt-desc" style="display:block" id="superDesc">Unlimited jobs & videos. No daily limit.</span>
+        </span>
+        <span style="display:flex;align-items:center;gap:10px"><span class="opt-price" id="superPrice">₦16,000</span><span class="opt-check">✓</span></span>
+      </button>
+    </div>
+
     <div class="amount-box">
       <div style="font-size:11px;color:#92400e;font-weight:800">AMOUNT TO PAY</div>
-      <div class="amount" id="amountText">₦12,000</div>
-      <div style="font-size:10px;color:#92400e;margin-top:4px" id="typeText">For Gold users → SUPER</div>
+      <div class="amount" id="amountText">₦16,000</div>
+      <div style="font-size:10px;color:#92400e;margin-top:4px" id="typeText">For Silver users → SUPER</div>
     </div>
+
+    <!-- WARNING -->
+    <div class="opay-warning">
+      <strong>⚠️ WARNING — DON'T PAY WITH OPAY</strong><br>
+      Company rule: Don't pay with OPay.<br>
+      Payment with OPay might not be confirmed.
+    </div>
+
     <div class="account-box">
       <div style="font-size:11px;color:#d8cfe0;margin-bottom:8px;font-weight:800">PAY TO THIS ACCOUNT</div>
       <div class="acc-row"><span class="acc-label">Bank Name</span><span class="acc-value">Moniepoint MFB<button class="copy-btn" onclick="copyText('Moniepoint MFB')">Copy</button></span></div>
@@ -51,12 +91,14 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
       1. Pay exact amount to account above<br>
       2. Click "I Have Made Payment" below<br>
       3. You will be taken to Telegram @customer_support_team0001 — send proof + your username<br>
-      4. We will send you SUPER code immediately: <code>SUPER-XXXXXXXX</code><br>
-      5. Go to dashboard → Enter code → You become SUPER unlimited!<br><br>
+      4. We will send you code immediately<br>
+      5. Go to dashboard → Enter code → Upgrade done!<br><br>
       <strong style="color:#3b0758">Pricing Locked:</strong><br>
-      • Silver (9k package) → SUPER = <strong>₦16,000</strong> = SUPER-SILVER code<br>
-      • Gold (15k package) → SUPER = <strong>₦12,000</strong> = SUPER-GOLD code<br>
-      • Wrong code type will be rejected automatically.
+      • Silver (9k package) → GOLD = <strong>₦7,000</strong><br>
+      • Silver (9k package) → SUPER = <strong>₦16,000</strong><br>
+      • Gold (15k package) → SUPER = <strong>₦12,000</strong><br>
+      • Wrong code type will be rejected automatically.<br><br>
+      <strong style="color:#991b1b">⚠️ Don't pay with OPay — Company rule. Payment with OPay might not be confirmed.</strong>
     </div>
     <button class="btn btn-yellow" id="paidBtn">✅ I Have Made Payment — Confirm</button>
     <button class="btn btn-purple" id="supportBtn">💬 Contact Support on Telegram</button>
@@ -75,62 +117,108 @@ const typeText = document.getElementById('typeText');
 const title = document.getElementById('title');
 const badge = document.getElementById('typeBadge');
 const subtitle = document.getElementById('subtitle');
+const optGold = document.getElementById('optGold');
+const optSuper = document.getElementById('optSuper');
+const chooseLabel = document.getElementById('chooseLabel');
+const superDesc = document.getElementById('superDesc');
+const superPrice = document.getElementById('superPrice');
 
-function applyPricing(finalType){
-  const isSilver = finalType.includes('silver') || finalType === 'super-silver' || finalType.includes('9k') || finalType === 'silver';
-  if(isSilver){
-    amountEl.textContent='₦16,000';
-    typeText.textContent='For Silver users (9k) → SUPER (Unlimited) = 16k';
-    title.textContent='Upgrade Silver (9k) → SUPER';
-    badge.textContent='SILVER → SUPER: ₦16,000';
-    subtitle.textContent='You are on Silver package (9k). Pay ₦16,000 to become SUPER unlimited.';
-    return 'super-silver';
+let currentPackage = 'gold'; // default
+let finalType = 'super-gold';
+
+const PRICING = {
+  'silver-gold': { amount: '₦7,000', amountNum: 7000, label: 'For Silver users (9k) → GOLD', title: 'Upgrade Silver (9k) → GOLD', badge: 'SILVER → GOLD: ₦7,000', subtitle: 'You are on Silver package (9k). Pay ₦7,000 to become GOLD.', tgLabel: 'Silver 9k -> GOLD 7k', codeLabel: 'GOLD' },
+  'super-silver': { amount: '₦16,000', amountNum: 16000, label: 'For Silver users (9k) → SUPER (Unlimited) = 16k', title: 'Upgrade Silver (9k) → SUPER', badge: 'SILVER → SUPER: ₦16,000', subtitle: 'You are on Silver package (9k). Pay ₦16,000 to become SUPER unlimited.', tgLabel: 'Silver 9k -> SUPER 16k', codeLabel: 'SUPER-SILVER' },
+  'super-gold': { amount: '₦12,000', amountNum: 12000, label: 'For Gold users (15k) → SUPER (Unlimited) = 12k', title: 'Upgrade Gold (15k) → SUPER', badge: 'GOLD → SUPER: ₦12,000', subtitle: 'You are on Gold package (15k). Pay ₦12,000 to become SUPER unlimited.', tgLabel: 'Gold 15k -> SUPER 12k', codeLabel: 'SUPER-GOLD' }
+};
+
+function applyPricing(type){
+  finalType = type;
+  const p = PRICING[type];
+  if(!p) return;
+  amountEl.textContent = p.amount;
+  typeText.textContent = p.label;
+  title.textContent = p.title;
+  badge.textContent = p.badge;
+  subtitle.textContent = p.subtitle;
+  optGold.classList.toggle('active', type === 'silver-gold');
+  optSuper.classList.toggle('active', type === 'super-silver' || type === 'super-gold');
+}
+
+function renderForPackage(pkg){
+  currentPackage = pkg;
+  if(pkg === 'silver'){
+    // SILVER: show BOTH options
+    chooseLabel.textContent = 'SELECT UPGRADE OPTION:';
+    chooseLabel.style.display = 'block';
+    optGold.style.display = 'flex';
+    optSuper.style.display = 'flex';
+    superDesc.textContent = 'Unlimited jobs & videos. No daily limit.';
+    superPrice.textContent = '₦16,000';
+    // Default select SUPER, user can tap GOLD
+    // If user already selected GOLD via URL, keep it
+    if(finalType !== 'silver-gold') applyPricing('super-silver');
+    else applyPricing('silver-gold');
   } else {
-    amountEl.textContent='₦12,000';
-    typeText.textContent='For Gold users (15k) → SUPER (Unlimited) = 12k';
-    title.textContent='Upgrade Gold (15k) → SUPER';
-    badge.textContent='GOLD → SUPER: ₦12,000';
-    subtitle.textContent='You are on Gold package (15k). Pay ₦12,000 to become SUPER unlimited.';
-    return 'super-gold';
+    // GOLD: show ONLY SUPER
+    chooseLabel.textContent = 'YOUR UPGRADE OPTION:';
+    optGold.style.display = 'none';
+    optSuper.style.display = 'flex';
+    superDesc.textContent = 'Gold (15k) → SUPER. Unlimited jobs & videos. No daily limit.';
+    superPrice.textContent = '₦12,000';
+    applyPricing('super-gold');
   }
 }
 
-// Try auto-detect from localStorage / user object
-let detectedType = typeParam;
-try{
-  const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
-  if(stored){
-    const pkg = String(stored.package || stored.plan || '').toLowerCase();
-    if(pkg.includes('silver') || pkg.includes('9')) detectedType = 'super-silver';
-    else if(pkg.includes('gold') || pkg.includes('15')) detectedType = 'super-gold';
-  }
-} catch(e){}
+optGold.addEventListener('click', ()=>{ if(currentPackage === 'silver') applyPricing('silver-gold'); });
+optSuper.addEventListener('click', ()=>{
+  if(currentPackage === 'silver') applyPricing('super-silver');
+  else applyPricing('super-gold');
+});
 
-// If still empty, try from ?package= param
-const pkgParam = (params.get('package') || '').toLowerCase();
-if(!detectedType && pkgParam){
-  if(pkgParam.includes('silver') || pkgParam.includes('9')) detectedType = 'super-silver';
-  else if(pkgParam.includes('gold') || pkgParam.includes('15')) detectedType = 'super-gold';
+// Detect package from URL / localStorage
+function detectPackage(){
+  // URL ?type= or ?package=
+  const pkgParam = (params.get('package') || '').toLowerCase();
+  if(pkgParam.includes('silver') || pkgParam.includes('9')) return 'silver';
+  if(pkgParam.includes('gold') || pkgParam.includes('15')) return 'gold';
+  if(typeParam.includes('silver') || typeParam.includes('9')) return 'silver';
+  if(typeParam.includes('gold') || typeParam.includes('15')) return 'gold';
+  // localStorage
+  try{
+    const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
+    if(stored){
+      const pkg = String(stored.package || stored.plan || '').toLowerCase();
+      if(pkg.includes('silver') || pkg.includes('9')) return 'silver';
+      if(pkg.includes('gold') || pkg.includes('15')) return 'gold';
+    }
+  }catch(e){}
+  return null;
 }
 
-// Default to gold if still empty, but pricing is now locked and backend will reject wrong type
-if(!detectedType) detectedType = 'super-gold';
+let detected = detectPackage();
+// Also check ?type=silver-gold directly
+if(typeParam === 'silver-gold'){
+  detected = 'silver';
+  finalType = 'silver-gold';
+}
+if(detected) renderForPackage(detected);
+else renderForPackage('gold'); // default Gold if unknown
 
-let finalType = applyPricing(detectedType);
-
-// Also try fetch /api/me to be 100% sure (if logged in)
+// Fetch /api/me to be 100% sure
 fetch('/api/me', {credentials:'include'}).then(r=>r.json()).then(data=>{
   const u = data.user || data;
   if(u && (u.package || u.plan)){
     const p = String(u.package || u.plan || '').toLowerCase();
-    if(p.includes('silver') || p.includes('9')) finalType = applyPricing('super-silver');
-    else if(p.includes('gold') || p.includes('15')) finalType = applyPricing('super-gold');
+    if(p.includes('silver')) renderForPackage('silver');
+    else if(p.includes('gold')) renderForPackage('gold');
+    else if(p.includes('super')){ location.href='dashboard.html'; }
   }
 }).catch(()=>{});
 
 document.getElementById('supportBtn').addEventListener('click', ()=>{window.open(TG_LINK,'_blank');});
 document.getElementById('paidBtn').addEventListener('click', ()=>{
-  const amount = amountEl.textContent;
+  const p = PRICING[finalType];
   let usernameHint = '[TYPE YOUR USERNAME HERE]';
   try{
     const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
@@ -138,11 +226,11 @@ document.getElementById('paidBtn').addEventListener('click', ()=>{
       usernameHint = stored.username || stored.full_name || stored.email;
     }
   } catch(e){}
-  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${amount} for ${finalType.toUpperCase()} upgrade (${finalType === 'super-silver' ? 'Silver 9k -> SUPER 16k' : 'Gold 15k -> SUPER 12k'}). My Jovia username is: ${usernameHint}. I paid to 1850772192 Kredi MFB. Please send me ${finalType.toUpperCase()} code. Here is my proof:`;
+  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${p.amount} for ${finalType.toUpperCase()} upgrade (${p.tgLabel}). My Jovia username is: ${usernameHint}. I paid to 3009736164 Moniepoint MFB - EASYTOP RELOADED SERVICES. Please send me ${p.codeLabel} code. Here is my proof:`;
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(msg)}`;
   window.open(tgLink, '_blank');
   setTimeout(()=>{
-    if(confirm('✅ Payment confirmation sent to Telegram! Have you sent proof? Click OK to go back to dashboard to enter your SUPER code once you receive it.')){
+    if(confirm('✅ Payment confirmation sent to Telegram! Have you sent proof? Click OK to go back to dashboard to enter your code once you receive it.')){
       location.href='dashboard.html';
     }
   }, 800);
