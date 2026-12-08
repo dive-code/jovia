@@ -39,6 +39,30 @@ body{font-family:"Poppins",sans-serif;background:var(--bg);color:var(--text)}
 <section class="hero"><div class="game-label">GAME WALLET BALANCE</div><div class="game-money">₦0.00</div><p style="margin-top:10px;font-size:10px;line-height:1.7;color:#dfd2e8">Your wallet balance will show here when connected to your account.</p></section>
 
 <section class="game-panel" id="depositPanel"><div class="panel-head"><h3>＋ Fund Game Wallet</h3><button class="close-panel" data-close-panel>Close</button></div><div style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1.5px solid #22c55e;padding:14px;border-radius:12px;margin-bottom:16px"><div style="font-size:10px;font-weight:800;color:#15803d;margin-bottom:8px">BANK TRANSFER DETAILS</div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:#64748b">Bank</span><b style="font-size:12px">Kredi Money MFB</b></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:11px;color:#64748b">Account No</span><div style="display:flex;align-items:center;gap:8px"><b style="font-size:16px;color:#111">1850772192</b><button type="button" onclick="navigator.clipboard.writeText('1850772192');this.innerText='Copied!';setTimeout(()=>this.innerText='Copy',2000)" style="padding:4px 10px;border-radius:20px;border:none;background:#0f172a;color:#fff;font-size:10px;font-weight:800">Copy</button></div></div><div style="display:flex;justify-content:space-between"><span style="font-size:11px;color:#64748b">Name</span><b style="font-size:12px">Raenest / Divine</b></div></div><form id="depositForm"><div class="field"><label>Amount Sent (₦) - Min ₦100</label><input id="depositAmount" type="number" min="100" placeholder="e.g 2000" required></div><div class="field"><label>Sender Reference</label><input id="depositRef" type="text" placeholder="e.g Your name" required></div><div class="field"><label>Upload Payment Proof *</label><input id="depositProof" type="file" accept="image/*" required style="padding:10px;background:#faf8fb"><img id="proofPreview" style="display:none;width:100%;max-height:200px;object-fit:contain;margin-top:10px;border-radius:10px;border:1px solid #e2e8f0"></div><button class="primary-btn" id="depositSubmit" type="submit" style="background:var(--purple);color:#fff">Submit for Verification →</button></form><div class="game-result" id="depositResult"></div></section>
+
+<!-- WITHDRAWAL SECTION - FIXED -->
+<section class="card" id="withdrawSection">
+<h3>Withdraw</h3>
+<p id="withdrawNote">Regular withdrawal is available. Withdraw freely.</p>
+
+<!-- REGULAR WITHDRAWAL - ALWAYS SHOWS -->
+<div id="regularWithdrawal" style="margin-top:12px">
+  <div class="field"><label>Regular Withdrawal Amount (₦)</label><input id="regularAmount" type="number" min="100" placeholder="e.g 2000"></div>
+  <button class="btn" onclick="doRegularWithdraw()">Withdraw Regular →</button>
+</div>
+
+<!-- ATHLETE WITHDRAWAL - ONLY FROM 20TH -->
+<div id="athleteLocked" style="display:none;margin-top:14px;padding:12px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:11px;color:#9a3412;line-height:1.7">
+  🏃 Athlete Withdrawal unlocks on the <b>20th</b>. Come back on the 20th.
+</div>
+
+<div id="athleteWithdrawal" style="display:none;margin-top:14px">
+  <div class="field"><label>Athlete Withdrawal Amount (₦)</label><input id="athleteAmount" type="number" min="100" placeholder="e.g 2000"></div>
+  <button class="btn" onclick="doAthleteWithdraw()">Withdraw Athlete →</button>
+</div>
+<p id="withdrawMsg" style="display:none;margin-top:10px;font-size:11px"></p>
+</section>
+
 <section class="card">
 <h3>How funding works</h3>
 <p>1. Enter amount &amp; reference<br>2. Complete payment with your provider<br>3. Your balance updates after confirmation</p>
@@ -50,11 +74,48 @@ body{font-family:"Poppins",sans-serif;background:var(--bg);color:var(--text)}
 <nav class="bottom-nav"><a class="nav-item" href="dashboard.html"><span class="nav-icon">⌂</span><span>Home</span></a><a class="nav-item" href="jobs.html"><span class="nav-icon">💼</span><span>Jobs</span></a><a class="nav-item active" href="games.html"><span class="nav-icon">🎮</span><span>Games</span></a><a class="nav-item" href="profile.html"><span class="nav-icon">👤</span><span>Profile</span></a></nav>
 <script>
 function showMsg(){
-  const a=document.getElementById('amount').value;
+  const a=document.getElementById('amount') ? document.getElementById('amount').value : '';
   const m=document.getElementById('msg');
+  if(!m) return;
   if(!a || Number(a)<100){m.style.display='block';m.textContent='Enter minimum ₦100 to continue.';return;}
   m.style.display='block';
   m.textContent='Payment provider is not connected yet. Connect your verified payment provider in server.js before going live.';
+}
+
+// --- FIX: Athlete only from 20th, Regular always free ---
+const today = new Date();
+const day = today.getDate(); // 1 - 31
+const athleteBox = document.getElementById('athleteWithdrawal');
+const athleteLocked = document.getElementById('athleteLocked');
+const withdrawNote = document.getElementById('withdrawNote');
+
+if(day >= 20){
+  athleteBox.style.display = 'block';
+  athleteLocked.style.display = 'none';
+  withdrawNote.textContent = 'Both Regular and Athlete withdrawals are available.';
+} else {
+  athleteBox.style.display = 'none';
+  athleteLocked.style.display = 'block';
+  withdrawNote.textContent = 'Regular withdrawal is available. Withdraw freely. Athlete withdrawal unlocks on the 20th.';
+}
+
+function doRegularWithdraw(){
+  const a = document.getElementById('regularAmount').value;
+  const m = document.getElementById('withdrawMsg');
+  m.style.display='block';
+  if(!a || Number(a)<100){ m.textContent='Enter minimum ₦100 to withdraw.'; return; }
+  m.textContent='Regular withdrawal request sent for ₦'+a+'.';
+}
+function doAthleteWithdraw(){
+  if(new Date().getDate() < 20){
+    alert('Athlete withdrawal unlocks on the 20th.');
+    return;
+  }
+  const a = document.getElementById('athleteAmount').value;
+  const m = document.getElementById('withdrawMsg');
+  m.style.display='block';
+  if(!a || Number(a)<100){ m.textContent='Enter minimum ₦100 to withdraw.'; return; }
+  m.textContent='Athlete withdrawal request sent for ₦'+a+'.';
 }
 </script>
 </body></html>
