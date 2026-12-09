@@ -302,9 +302,9 @@ function getMinimumMsg(type,balance,amount){
   const base=Math.max(balance||0,0);
   const remain=Math.max(0,min-base);
   if(amount && Number(amount)>0 && Number(amount)<min){
-    return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+" points. The amount you entered ("+Number(amount).toLocaleString("en-NG")+" points) is below the required minimum. Please increase your withdrawal amount to at least "+money(min)+" points.";
+    return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+". The amount you entered ("+Number(amount).toLocaleString("en-NG")+" ) is below the required minimum. Please increase your withdrawal amount to at least "+money(min)+" .";
   }
-  return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+" points. Your current "+label+" balance is "+money(base)+" points. You need "+money(remain)+" more points to become eligible for withdrawal. Please continue earning to reach the minimum.";
+  return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+". Your current "+label+" balance is "+money(base)+" points. You need "+money(remain)+" more points to become eligible for withdrawal. Please continue earning to reach the minimum.";
 }
 function hasReachedMinimum(type,balance,amount){
   const min=getMinimumWithdrawal(type);
