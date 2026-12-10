@@ -26,8 +26,8 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
 .btn-purple{background:#3b0758;color:#fff}
 .btn-outline{background:#fff;border:1px solid #ebe6ef;color:#3b0758}
 .note{font-size:11px;color:#756d7c;line-height:1.6;margin-top:12px;background:#faf8fb;padding:12px;border-radius:10px}
-.opay-warning{background:#fee2e2;border:1px solid #fecaca;border-radius:12px;padding:13px 14px;margin:12px 0;font-size:12px;line-height:1.6;color:#991b1b}
-.opay-warning strong{font-size:13px}
+.opay-ok{background:#dcfce7;border:1px solid #86efac;border-radius:12px;padding:13px 14px;margin:12px 0;font-size:12px;line-height:1.6;color:#166534}
+.opay-ok strong{font-size:13px}
 .choose-label{font-size:11px;font-weight:900;color:#3b0758;margin:14px 0 8px;letter-spacing:.3px}
 .opt{width:100%;text-align:left;background:#fff;border:2px solid #ebe6ef;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .opt.active{border-color:#3b0758;background:#fdfcff;box-shadow:0 5px 15px rgba(59,7,88,.08)}
@@ -73,37 +73,37 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
       <div style="font-size:10px;color:#92400e;margin-top:4px" id="typeText">For Silver users → SUPER</div>
     </div>
 
-    <!-- WARNING -->
-    <div class="opay-warning">
-      <strong>⚠️ WARNING — DON'T PAY WITH OPAY</strong><br>
-      Company rule: Don't pay with OPay.<br>
-      Payment with OPay might not be confirmed.
+    <!-- OPAY NOW ALLOWED -->
+    <div class="opay-ok">
+      <strong>✅ Good news — You can now pay with OPay!</strong><br>
+      OPay, Moniepoint, bank transfer and other banks are all accepted.<br>
+      Just pay to the account below and send your proof.
     </div>
 
     <div class="account-box">
       <div style="font-size:11px;color:#d8cfe0;margin-bottom:8px;font-weight:800">PAY TO THIS ACCOUNT</div>
       <div class="acc-row"><span class="acc-label">Bank Name</span><span class="acc-value">Moniepoint MFB<button class="copy-btn" onclick="copyText('Moniepoint MFB')">Copy</button></span></div>
-      <div class="acc-row"><span class="acc-label">Account Number</span><span class="acc-value">3009736164<button class="copy-btn" onclick="copyText('3009736164')">Copy</button></span></div>
-      <div class="acc-row"><span class="acc-label">Account Name</span><span class="acc-value">EASYTOP RELOADED SERVICES <button class="copy-btn" onclick="copyText('EASYTOP RELOADED SERVICES')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Account Number</span><span class="acc-value">9160049921<button class="copy-btn" onclick="copyText('9160049921')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Account Name</span><span class="acc-value">ABANUM <button class="copy-btn" onclick="copyText('ABANUM')">Copy</button></span></div>
     </div>
     <div class="note">
       <strong>How to upgrade:</strong><br>
-      1. Pay exact amount to account above<br>
+      1. Pay exact amount to account above — OPay is accepted<br>
       2. Click "I Have Made Payment" below<br>
       3. You will be taken to Telegram @customer_support_team0001 — send proof + your username<br>
-      4. We will send you code immediately<br>
+      4. We will notify you once your payment is confirmed and send you your code immediately<br>
       5. Go to dashboard → Enter code → Upgrade done!<br><br>
       <strong style="color:#3b0758">Pricing Locked:</strong><br>
       • Silver (9k package) → GOLD = <strong>₦7,000</strong><br>
       • Silver (9k package) → SUPER = <strong>₦16,000</strong><br>
       • Gold (15k package) → SUPER = <strong>₦12,000</strong><br>
       • Wrong code type will be rejected automatically.<br><br>
-      <strong style="color:#991b1b">⚠️ Don't pay with OPay — Company rule. Payment with OPay might not be confirmed.</strong>
+      <strong style="color:#166534">✅ You can now pay with OPay, Moniepoint or any bank.</strong>
     </div>
     <button class="btn btn-yellow" id="paidBtn">✅ I Have Made Payment — Confirm</button>
     <button class="btn btn-purple" id="supportBtn">💬 Contact Support on Telegram</button>
     <button class="btn btn-outline" onclick="location.href='jobs.html'">← Back to Jobs</button>
-    <div style="margin-top:14px;text-align:center;font-size:10px;color:#9b939f">Your payment will be verified within 5-10 mins — @customer_support_team0001</div>
+    <div style="margin-top:14px;text-align:center;font-size:10px;color:#9b939f">Your payment will be verified within 5-10 mins — @customer_support_team0001. We will notify you once confirmed.</div>
   </div>
 </div>
 <script>
@@ -148,19 +148,15 @@ function applyPricing(type){
 function renderForPackage(pkg){
   currentPackage = pkg;
   if(pkg === 'silver'){
-    // SILVER: show BOTH options
     chooseLabel.textContent = 'SELECT UPGRADE OPTION:';
     chooseLabel.style.display = 'block';
     optGold.style.display = 'flex';
     optSuper.style.display = 'flex';
     superDesc.textContent = 'Unlimited jobs & videos. No daily limit.';
     superPrice.textContent = '₦16,000';
-    // Default select SUPER, user can tap GOLD
-    // If user already selected GOLD via URL, keep it
     if(finalType !== 'silver-gold') applyPricing('super-silver');
     else applyPricing('silver-gold');
   } else {
-    // GOLD: show ONLY SUPER
     chooseLabel.textContent = 'YOUR UPGRADE OPTION:';
     optGold.style.display = 'none';
     optSuper.style.display = 'flex';
@@ -176,15 +172,12 @@ optSuper.addEventListener('click', ()=>{
   else applyPricing('super-gold');
 });
 
-// Detect package from URL / localStorage
 function detectPackage(){
-  // URL ?type= or ?package=
   const pkgParam = (params.get('package') || '').toLowerCase();
   if(pkgParam.includes('silver') || pkgParam.includes('9')) return 'silver';
   if(pkgParam.includes('gold') || pkgParam.includes('15')) return 'gold';
   if(typeParam.includes('silver') || typeParam.includes('9')) return 'silver';
   if(typeParam.includes('gold') || typeParam.includes('15')) return 'gold';
-  // localStorage
   try{
     const stored = JSON.parse(localStorage.getItem('jovia_user') || localStorage.getItem('user') || 'null');
     if(stored){
@@ -197,15 +190,13 @@ function detectPackage(){
 }
 
 let detected = detectPackage();
-// Also check ?type=silver-gold directly
 if(typeParam === 'silver-gold'){
   detected = 'silver';
   finalType = 'silver-gold';
 }
 if(detected) renderForPackage(detected);
-else renderForPackage('gold'); // default Gold if unknown
+else renderForPackage('gold');
 
-// Fetch /api/me to be 100% sure
 fetch('/api/me', {credentials:'include'}).then(r=>r.json()).then(data=>{
   const u = data.user || data;
   if(u && (u.package || u.plan)){
@@ -226,11 +217,11 @@ document.getElementById('paidBtn').addEventListener('click', ()=>{
       usernameHint = stored.username || stored.full_name || stored.email;
     }
   } catch(e){}
-  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${p.amount} for ${finalType.toUpperCase()} upgrade (${p.tgLabel}). My Jovia username is: ${usernameHint}. I paid to 3009736164 Moniepoint MFB - EASYTOP RELOADED SERVICES. Please send me ${p.codeLabel} code. Here is my proof:`;
+  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${p.amount} for ${finalType.toUpperCase()} upgrade (${p.tgLabel}). My Jovia username is: ${usernameHint}. I paid to 9160049921 Moniepoint MFB - ABANUM. Please send me ${p.codeLabel} code. Please notify me once confirmed. Here is my proof:`;
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(msg)}`;
   window.open(tgLink, '_blank');
   setTimeout(()=>{
-    if(confirm('✅ Payment confirmation sent to Telegram! Have you sent proof? Click OK to go back to dashboard to enter your code once you receive it.')){
+    if(confirm('✅ Payment confirmation sent to Telegram! Have you sent proof? We will notify you once confirmed. Click OK to go back to dashboard to enter your code once you receive it.')){
       location.href='dashboard.html';
     }
   }, 800);
