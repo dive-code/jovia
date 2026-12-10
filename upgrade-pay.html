@@ -46,7 +46,6 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
     <div class="title" id="title">Upgrade Account</div>
     <div class="sub" id="subtitle">Choose your upgrade option below.</div>
 
-    <!-- SILVER: 2 OPTIONS / GOLD: 1 OPTION (JS controls visibility) -->
     <div id="chooseBox">
       <div class="choose-label" id="chooseLabel">SELECT UPGRADE OPTION:</div>
 
@@ -73,17 +72,16 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
       <div style="font-size:10px;color:#92400e;margin-top:4px" id="typeText">For Silver users → SUPER</div>
     </div>
 
-    <!-- OPAY NOW ALLOWED -->
     <div class="opay-ok">
       <strong>✅ Good news — You can now pay with OPay!</strong><br>
-      OPay, Moniepoint, bank transfer and other banks are all accepted.<br>
+      OPay, GTBank, bank transfer and other banks are all accepted.<br>
       Just pay to the account below and send your proof.
     </div>
 
     <div class="account-box">
       <div style="font-size:11px;color:#d8cfe0;margin-bottom:8px;font-weight:800">PAY TO THIS ACCOUNT</div>
-      <div class="acc-row"><span class="acc-label">Bank Name</span><span class="acc-value">Moniepoint MFB<button class="copy-btn" onclick="copyText('Moniepoint MFB')">Copy</button></span></div>
-      <div class="acc-row"><span class="acc-label">Account Number</span><span class="acc-value">9160049921<button class="copy-btn" onclick="copyText('9160049921')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Bank Name</span><span class="acc-value">GTBank (GTB)<button class="copy-btn" onclick="copyText('GTBank')">Copy</button></span></div>
+      <div class="acc-row"><span class="acc-label">Account Number</span><span class="acc-value">0125559343<button class="copy-btn" onclick="copyText('0125559343')">Copy</button></span></div>
       <div class="acc-row"><span class="acc-label">Account Name</span><span class="acc-value">ABANUM <button class="copy-btn" onclick="copyText('ABANUM')">Copy</button></span></div>
     </div>
     <div class="note">
@@ -94,11 +92,11 @@ body{font-family:Arial,sans-serif;background:#f7f5f9;color:#211827;padding-botto
       4. We will notify you once your payment is confirmed and send you your code immediately<br>
       5. Go to dashboard → Enter code → Upgrade done!<br><br>
       <strong style="color:#3b0758">Pricing Locked:</strong><br>
-      • Silver (9k package) → GOLD = <strong>₦7,000</strong><br>
-      • Silver (9k package) → SUPER = <strong>₦16,000</strong><br>
-      • Gold (15k package) → SUPER = <strong>₦12,000</strong><br>
-      • Wrong code type will be rejected automatically.<br><br>
-      <strong style="color:#166534">✅ You can now pay with OPay, Moniepoint or any bank.</strong>
+      - Silver (9k package) → GOLD = <strong>₦7,000</strong><br>
+      - Silver (9k package) → SUPER = <strong>₦16,000</strong><br>
+      - Gold (15k package) → SUPER = <strong>₦12,000</strong><br>
+      - Wrong code type will be rejected automatically.<br><br>
+      <strong style="color:#166534">✅ You can now pay with OPay, GTBank or any bank.</strong>
     </div>
     <button class="btn btn-yellow" id="paidBtn">✅ I Have Made Payment — Confirm</button>
     <button class="btn btn-purple" id="supportBtn">💬 Contact Support on Telegram</button>
@@ -123,7 +121,7 @@ const chooseLabel = document.getElementById('chooseLabel');
 const superDesc = document.getElementById('superDesc');
 const superPrice = document.getElementById('superPrice');
 
-let currentPackage = 'gold'; // default
+let currentPackage = 'gold';
 let finalType = 'super-gold';
 
 const PRICING = {
@@ -217,7 +215,7 @@ document.getElementById('paidBtn').addEventListener('click', ()=>{
       usernameHint = stored.username || stored.full_name || stored.email;
     }
   } catch(e){}
-  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${p.amount} for ${finalType.toUpperCase()} upgrade (${p.tgLabel}). My Jovia username is: ${usernameHint}. I paid to 9160049921 Moniepoint MFB - ABANUM. Please send me ${p.codeLabel} code. Please notify me once confirmed. Here is my proof:`;
+  const msg = `Hello Jovia Support (@${TG_USERNAME}), I have paid ${p.amount} for ${finalType.toUpperCase()} upgrade (${p.tgLabel}). My Jovia username is: ${usernameHint}. I paid to 0125559343 GTBank - ABANUM. Please send me ${p.codeLabel} code. Please notify me once confirmed. Here is my proof:`;
   const tgLink = `https://t.me/${TG_USERNAME}?text=${encodeURIComponent(msg)}`;
   window.open(tgLink, '_blank');
   setTimeout(()=>{
