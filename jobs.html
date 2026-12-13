@@ -163,7 +163,8 @@ const API_BASE = "";
 const TASK_WAIT_SECONDS = 30;
 const MIN_WATCH_SECONDS = 60;
 const WITHDRAWAL_DAY = 20;
-const VIDEO_REPEAT_HOURS = 48; // 2 days
+const VIDEO_REPEAT_HOURS = 48;
+const VIDEO_COMPLETED_KEY = "jovia_video_completed_v1";
 function updateWithdrawCountdown(){const el=document.getElementById("withdrawCountdown");const titleEl=document.querySelector("#withdrawDateBox b");if(!el)return;const now=new Date();let target=new Date(now.getFullYear(),now.getMonth(),WITHDRAWAL_DAY);if(now.getDate()>WITHDRAWAL_DAY)target=new Date(now.getFullYear(),now.getMonth()+1,WITHDRAWAL_DAY);const days=Math.ceil((target-now)/(1000*60*60*24));const monthName=target.toLocaleString("en-NG",{month:"short"});if(titleEl)titleEl.textContent="Next Withdrawal: "+WITHDRAWAL_DAY+"th "+monthName+", "+target.getFullYear();if(days===0)el.textContent="Withdrawal dey open TODAY!";else if(days===1)el.textContent="1 day remaining to withdrawal day.";else el.textContent=days+" days remaining to withdrawal day.";}
 let allJobs=[];let availableJobs=[];let completedJobs=[];let allVideos=[];let completedVideos=[];let availableVideos=[];let currentFilter="available";let accountActivated=false;let currentUser=null;let messageTimer=null;let dailyStatsFromServer=null;let loadingAll=false;let taskTimerInterval=null;const watchedVideos=new Map();const taskTimers=new Map();const youtubeTimers=new Map();const TASK_TIMER_STORAGE_KEY="jovia_task_waits_v1";const PLAN_CONFIG={Silver:{maxDaily:2500,taskCount:5},Gold:{maxDaily:7000,taskCount:10},Super:{maxDaily:Infinity,taskCount:Infinity}};
 function formatNaira(v){const n=Number(v);return "₦"+(Number.isFinite(n)?n:0).toLocaleString("en-NG",{maximumFractionDigits:2});}
@@ -189,26 +190,42 @@ function isActivated(u){return !!u&&!isSuspended(u)&&["active","approved","activ
 function updateUpgradeFab(){const fab=document.getElementById("upgradeFab");if(!fab)return;if(!currentUser||!accountActivated){fab.style.display="none";return;}const plan=getCurrentPlan();if(plan==="Silver"||plan==="Gold"){fab.style.display="block";}else{fab.style.display="none";}}
 function showMessage(m,t="error"){const box=document.getElementById("message");if(messageTimer)clearTimeout(messageTimer);box.textContent=String(m||"");box.className="message "+(t==="success"?"success":t==="info"?"info-message":"error-message");messageTimer=setTimeout(()=>{box.className="message";box.textContent="";},7000);}
 function updateWallet(u){if(!u)return;const b=u.wallet_balance??u.walletBalance??0;document.getElementById("walletBalance").textContent=formatNaira(b);updateWithdrawVisibility();}
-// ===== VIDEO 48H REPEAT LOGIC - SAME AS TASKS =====
-function getVideoCompletedAt(v){const raw=v?.completed_at||v?.completedAt||v?.user_completed_at||v?.completedAt||v?.updated_at||v?.claimed_at||null;if(!raw)return null;const d=new Date(raw);return isNaN(d)?null:d;}
-function isVideoCompleted(v){return String(v?.user_status||"").toLowerCase()==="completed"||v?.completed===true||!!getVideoCompletedAt(v);}
+// ===== VIDEO 48H - FRONTEND ONLY, NO BACKEND CHANGE =====
+// We save completed time in phone storage. Backend stays as-is.
+function getVideoCompletedMap(){try{return JSON.parse(localStorage.getItem(VIDEO_COMPLETED_KEY)||"{}")||{};}catch{return {};}}
+function saveVideoCompletedMap(m){try{localStorage.setItem(VIDEO_COMPLETED_KEY,JSON.stringify(m));}catch{}}
+function markVideoCompletedLocal(videoId){const m=getVideoCompletedMap();m[String(videoId)]=Date.now();saveVideoCompletedMap(m);}
+function getVideoCompletedTime(video){
+  const id=String(video?.id||"");
+  const m=getVideoCompletedMap();
+  if(m[id]) return Number(m[id]);
+  // If backend says completed but we never saved time (e.g. completed before this update), start 48h from now and save it
+  if(String(video?.user_status||"").toLowerCase()==="completed"||video?.completed===true){
+    const now=Date.now(); m[id]=now; saveVideoCompletedMap(m); return now;
+  }
+  return null;
+}
+function isVideoCompletedLocal(v){
+  if(String(v?.user_status||"").toLowerCase()==="completed"||v?.completed===true) return true;
+  return !!getVideoCompletedMap()[String(v?.id||"")];
+}
 function isVideoRepeatAvailable(v){
-  // If never completed -> available. If completed >48h ago -> available again (unless admin deleted - backend must not return deleted videos)
-  if(!isVideoCompleted(v)) return true;
-  const at=getVideoCompletedAt(v);
-  if(!at) return true; // no date from backend -> treat as completed for now, backend should send completed_at
-  return (Date.now()-at.getTime()) >= VIDEO_REPEAT_HOURS*60*60*1000;
+  if(!isVideoCompletedLocal(v)) return true;
+  const at=getVideoCompletedTime(v);
+  if(!at) return true;
+  return (Date.now()-at) >= VIDEO_REPEAT_HOURS*60*60*1000;
 }
 function splitVideos(){
   availableVideos=[]; completedVideos=[];
   allVideos.forEach(v=>{
-    if(isVideoCompleted(v) && !isVideoRepeatAvailable(v)) completedVideos.push(v);
+    // Admin deleted videos: backend no go send them, so they no go appear at all - correct
+    if(isVideoCompletedLocal(v) && !isVideoRepeatAvailable(v)) completedVideos.push(v);
     else availableVideos.push(v);
   });
 }
 function getVideoRepeatText(v){
-  const at=getVideoCompletedAt(v); if(!at) return "";
-  const next=new Date(at.getTime()+VIDEO_REPEAT_HOURS*60*60*1000);
+  const at=getVideoCompletedTime(v); if(!at) return "";
+  const next=new Date(at+VIDEO_REPEAT_HOURS*60*60*1000);
   const hrs=Math.max(0,Math.ceil((next-Date.now())/3600000));
   if(hrs<=1) return "Available again in less than 1 hour";
   if(hrs<24) return `Available again in ${hrs} hours`;
@@ -232,7 +249,6 @@ function showActivationState(){accountActivated=false;hideJobContent();document.
 function closePopup(){document.getElementById("inactivePopup").classList.remove("show");}
 function isCompleted(job){return String(job.user_status||"").toLowerCase()==="completed"||job.completed===true;}
 function renderJobs(jobs){if(!accountActivated)return;updateUpgradeFab();updateWithdrawVisibility();const list=document.getElementById("jobsList");const empty=document.getElementById("emptyState");document.getElementById("loadingState").style.display="none";document.getElementById("errorState").style.display="none";list.innerHTML="";const stats=getDailyStats();const upgradeUrl=getUpgradeUrl();document.getElementById("completedCount").textContent=String(stats.claimedCount);document.getElementById("availableCount").textContent=String(availableJobs.length+availableVideos.length);document.getElementById("jobCount").textContent=currentFilter==="completed"?`${completedJobs.length+completedVideos.length} completed`:`${jobs.length} jobs`;document.getElementById("sectionTitle").textContent=currentFilter==="completed"?"Completed Jobs & Videos":"Available Jobs";document.getElementById("superActiveBadge").style.display=stats.isSuper?"inline-flex":"none";document.getElementById("dailyEarnedText").textContent=`Earned today: ${formatNaira(stats.earned)} / ${stats.isSuper?"∞":formatNaira(stats.limits.maxDaily)}`;
-  // === COMPLETED TAB: show completed jobs + completed videos together, like tasks ===
   if(currentFilter==="completed"){
     if(!completedJobs.length && !completedVideos.length){empty.style.display="block";document.getElementById("emptyTitle").textContent="No completed jobs yet";return;}
     empty.style.display="none";
@@ -248,10 +264,9 @@ function getTaskLink(job){return safeExternalURL(job.link||job.url||job.task_url
 async function openTask(jobId,btn){if(!accountActivated){showActivationState();return;}const job=allJobs.find(x=>String(getJobId(x))===String(jobId))||{};if(btn){btn.disabled=true;btn.textContent="Opening task...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/open`,{method:"POST",body:"{}"});const destination=safeExternalURL(d.url||d.link||getTaskLink(job));if(!destination){throw new Error("Task link not found. Please contact support.");}startTaskTimer(jobId);showMessage(`Task opened. Return after ${TASK_WAIT_SECONDS} seconds to claim your reward.`,"success");window.open(destination,"_blank","noopener");}catch(e){showMessage(e.message||"Unable to open this task.");if(btn){btn.disabled=false;btn.textContent="Open Task ↗️";}}}
 async function completeJob(jobId,btn){if(!hasOpenedTask({id:jobId})){showMessage(`Wait ${getTaskSecondsRemaining(jobId)}s before claiming.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:TASK_WAIT_SECONDS})});clearTaskTimer(jobId);const bal=d.walletBalance??d.balance;if(bal!=null){document.getElementById("walletBalance").textContent=formatNaira(bal);}showMessage(`Reward: ${formatNaira(d.reward??0)} - Task completed!`,"success");await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim →";}}}
 function filterJobs(filter,button){if(!accountActivated)return;currentFilter=filter;document.querySelectorAll(".filter-btn").forEach(x=>{x.classList.toggle("active",x===button);});renderJobs(filter==="completed"?completedJobs:availableJobs);renderVideos();}
-async function loadVideos(){const list=document.getElementById("videosList");const loading=document.getElementById("videoLoading");const empty=document.getElementById("videoEmpty");const section=document.getElementById("videoSection");try{loading.style.display="block";empty.style.display="none";const data=await apiRequest(`/api/videos?t=${Date.now()}`);allVideos=Array.isArray(data.videos)?data.videos:[];splitVideos();renderVideos();loading.style.display="none";}catch(e){loading.style.display="none";empty.style.display="block";list.innerHTML="";}}
+async function loadVideos(){const list=document.getElementById("videosList");const loading=document.getElementById("videoLoading");const empty=document.getElementById("videoEmpty");try{loading.style.display="block";empty.style.display="none";const data=await apiRequest(`/api/videos?t=${Date.now()}`);allVideos=Array.isArray(data.videos)?data.videos:[];splitVideos();renderVideos();loading.style.display="none";}catch(e){loading.style.display="none";empty.style.display="block";list.innerHTML="";}}
 function renderVideos(){
   const list=document.getElementById("videosList");const empty=document.getElementById("videoEmpty");const section=document.getElementById("videoSection");
-  // Completed tab: hide video section completely - completed videos don move to Completed Tasks list
   if(currentFilter==="completed"){ if(section) section.style.display="none"; return; }
   if(section) section.style.display="block";
   document.getElementById("videoCount").textContent=`${availableVideos.length} videos`;
@@ -260,7 +275,7 @@ function renderVideos(){
   list.innerHTML=availableVideos.map(video=>{const id=String(video.id||"");const reward=Number(video.reward||0);const player=buildPlayerHTML(video);const btn=`<button id="vbtn-${escapeHTML(id)}" class="complete-btn" disabled>Watch ${MIN_WATCH_SECONDS}s to claim</button>`;return `<div class="video-card">${player}<div class="video-title">${escapeHTML(video.title||"Celebrity Video")}</div><div class="video-meta-row"><span class="meta">Celebrity Video</span><span class="video-reward">${formatNaira(reward)}</span></div>${btn}</div>`;}).join("");
   availableVideos.forEach(video=>{const id=String(video.id||"");const player=document.getElementById(`vid-${id}`);const ytBtn=document.getElementById(`playbtn-${id}`);const btn=document.getElementById(`vbtn-${id}`);const bar=document.getElementById(`bar-${id}`);const wt=document.getElementById(`watchText-${id}`);function updateProgress(sec){watchedVideos.set(id,Math.max(watchedVideos.get(id)||0,sec));const watched=watchedVideos.get(id)||0;if(bar)bar.style.width=Math.min(100,watched/MIN_WATCH_SECONDS*100)+"%";if(wt)wt.textContent=`${watched}s / ${MIN_WATCH_SECONDS}s`;if(watched>=MIN_WATCH_SECONDS&&btn){btn.disabled=false;btn.textContent=`Claim ${formatNaira(Number(video.reward||0))} ✅`;}}function startTimer(){if(youtubeTimers.has(id))return;apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});let sec=watchedVideos.get(id)||0;const timer=setInterval(()=>{sec++;updateProgress(sec);if(sec>=MIN_WATCH_SECONDS){clearInterval(timer);youtubeTimers.delete(id);}},1000);youtubeTimers.set(id,timer);}if(player){player.addEventListener("play",()=>{apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});});player.addEventListener("timeupdate",()=>{updateProgress(Math.floor(player.currentTime));});}if(ytBtn){ytBtn.addEventListener("click",()=>{ytBtn.style.display="none";const f=document.getElementById(`yt-${id}`);if(f&&!f.src.includes("autoplay"))f.src+="&autoplay=1";startTimer();});}const sBtn=document.getElementById(`startwatch-${id}`);if(sBtn){sBtn.addEventListener("click",()=>{sBtn.disabled=true;sBtn.textContent="Watching...";startTimer();});}if(btn){btn.addEventListener("click",()=>claimVideo(id,btn));}});
 }
-async function claimVideo(videoId,btn){const watched=watchedVideos.get(String(videoId))||0;if(watched<MIN_WATCH_SECONDS){showMessage(`Watch ${MIN_WATCH_SECONDS}s first. Watched ${watched}s.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/videos/${encodeURIComponent(videoId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:watched})});showMessage(`Reward: ${formatNaira(d.reward??0)} - Video completed! E go come back after 2 days.`,"success");watchedVideos.delete(String(videoId));await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim ✅";}}}
+async function claimVideo(videoId,btn){const watched=watchedVideos.get(String(videoId))||0;if(watched<MIN_WATCH_SECONDS){showMessage(`Watch ${MIN_WATCH_SECONDS}s first. Watched ${watched}s.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/videos/${encodeURIComponent(videoId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:watched})});markVideoCompletedLocal(videoId);showMessage(`Reward: ${formatNaira(d.reward??0)} - Video completed! E go come back after 2 days.`,"success");watchedVideos.delete(String(videoId));await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim ✅";}}}
 document.getElementById("jobsList").addEventListener("click",async e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;e.preventDefault();const action=b.dataset.action;const jobId=b.dataset.jobId;if(!jobId)return;if(action==="open"){await openTask(jobId,b);}else if(action==="complete"){await completeJob(jobId,b);}});
 document.getElementById("filterRow").addEventListener("click",e=>{const b=e.target.closest(".filter-btn");if(!b)return;filterJobs(b.dataset.filter,b);});
 document.getElementById("popupClose").addEventListener("click",closePopup);
