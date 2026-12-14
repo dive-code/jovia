@@ -211,7 +211,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
 </div>
 <div class="form-group"><label for="country">Withdrawal Country</label><select id="country" class="form-control" onchange="onCountryChange()"><option value="Nigeria">🇳🇬 Nigeria</option><option value="Ghana">🇬🇭 Ghana</option><option value="Cameroon">🇨🇲 Cameroon</option><option value="Others">🌍 Other Countries</option></select></div>
 <div id="savedBadge" class="saved-badge">✓ Using your saved payment details <button type="button" onclick="editDetails()" style="margin-left:6px;border:0;background:transparent;color:var(--success);font-weight:900;text-decoration:underline">Edit</button></div>
-<div class="form-group"><label for="amount">Withdrawal Amount (Points)</label><input id="amount" class="form-control" type="number" min="60000" placeholder="Enter withdrawal amount in points"><div class="amount-label">Quick select</div><div class="amount-options"><button id="quickAmount1" type="button" class="amount-btn">₦60,000</button><button id="quickAmount2" type="button" class="amount-btn">₦70,000</button><button id="quickAmount3" type="button" class="amount-btn">₦100,000</button></div></div>
+<div class="form-group"><label for="amount">Withdrawal Amount</label><input id="amount" class="form-control" type="number" min="15000" placeholder="Enter withdrawal amount"><div class="amount-label">Quick select</div><div class="amount-options"><button id="quickAmount1" type="button" class="amount-btn">₦15,000</button><button id="quickAmount2" type="button" class="amount-btn">₦20,000</button><button id="quickAmount3" type="button" class="amount-btn">₦30,000</button></div></div>
 <div class="section-divider"></div>
 <div id="method-Nigeria" class="method-box active">
 <div class="sub-group"><div class="sub-group-title">🇳🇬 Nigerian Banks</div><div class="form-group"><label for="ngBank">Select Bank</label><select id="ngBank" class="form-control"><option value="">Select Bank</option><option>Access Bank</option><option>First Bank of Nigeria</option><option>GTBank</option><option>UBA</option><option>Zenith Bank</option><option>Fidelity Bank</option><option>FCMB</option><option>Ecobank Nigeria</option><option>Union Bank</option><option>Sterling Bank</option><option>Wema Bank</option><option>Stanbic IBTC</option><option>Unity Bank</option><option>Keystone Bank</option><option>Polaris Bank</option><option>Providus Bank</option><option>Jaiz Bank</option></select></div></div>
@@ -236,20 +236,20 @@ button:disabled{cursor:not-allowed;opacity:.55}
 </div>
 <button type="button" class="save-btn" id="saveDetailsBtn" onclick="saveWithdrawalDetails()">Save Payment Details</button>
 <button type="button" class="withdraw-button" id="withdrawButton" onclick="submitWithdrawal()">Request Withdrawal</button>
-<div class="info-box"><div class="info-row"><span>Selected balance</span><strong id="infoBalance">₦0</strong></div><div class="info-row"><span>Withdrawal type</span><strong id="infoWithdrawalType">Regular</strong></div><div class="info-row"><span>Country</span><strong id="infoCountry">Nigeria</strong></div><div class="info-row"><span>Minimum withdrawal</span><strong id="infoMinimum">₦60,000</strong></div></div>
+<div class="info-box"><div class="info-row"><span>Selected balance</span><strong id="infoBalance">₦0</strong></div><div class="info-row"><span>Withdrawal type</span><strong id="infoWithdrawalType">Regular</strong></div><div class="info-row"><span>Country</span><strong id="infoCountry">Nigeria</strong></div><div class="info-row"><span>Minimum withdrawal</span><strong id="infoMinimum">₦15,000</strong></div></div>
 </section>
 <section class="history-section"><div class="history-shell"><div class="history-top"><div class="history-head"><div><div class="history-eyebrow"><span class="history-eyebrow-dot"></span>TRANSACTION RECORDS</div><h2>Withdrawal History</h2><p>Track the status of your recent withdrawal requests.</p></div><div class="history-count"><strong id="historyCount">0</strong><span>Requests</span></div></div></div><div class="history-list" id="historyList"><div class="history-loading"><span class="history-loading-dot"></span>Loading withdrawal history...</div></div><div class="history-footer">Showing your 10 most recent requests</div></div></section>
 </div>
 <div id="conversionPage">
 <div class="topbar-wrap"><header class="topbar"><div class="topbar-left"><button class="back-btn" type="button" onclick="backToWithdraw()">←</button><div class="brand"><div class="brand-mark">J</div><div class="brand-text"><div class="brand-name">Jovia</div><span class="brand-sub">NETWORK</span></div></div></div><div class="header-page"><span class="header-page-dot"></span>Convert</div></header></div>
-<section class="page-heading"><div class="page-label">STEP 2 · CONVERSION</div><h1>Convert &amp; Withdraw</h1><p>Minimum na <b>60,000 points</b> for Regular, <b>20,000 points</b> for Affiliate — na for points we dey check am, no be after conversion. Example: 60,000 points ÷ 10 = <b>₦6,000</b> go drop for your account, and e go still submit.</p></section>
-<div class="conv-hero"><small>YOUR DASHBOARD BALANCE</small><h2 id="convBalance">₦0</h2><p id="convBalanceNote">Conversion rate: 10 points = ₦1 &nbsp;•&nbsp; 60,000 points = ₦6,000 &nbsp;•&nbsp; 200,000 points = ₦20,000</p></div>
+<section class="page-heading"><div class="page-label">STEP 2 · CONVERSION</div><h1>Convert &amp; Withdraw</h1><p>Minimum na <b>15,000</b> for Regular, <b>20,000</b> for Affiliate — na for the first amount we dey check am, no be after conversion. Example: 15,000 ÷ 10 = <b>₦1,500</b> go drop for your account, and e go still submit.</p></section>
+<div class="conv-hero"><small>YOUR DASHBOARD BALANCE</small><h2 id="convBalance">₦0</h2><p id="convBalanceNote">Conversion rate: 10 = ₦1 &nbsp;•&nbsp; 15,000 = ₦1,500 &nbsp;•&nbsp; 200,000 = ₦20,000</p></div>
 <div id="convMessage" class="form-message"></div>
 <section class="withdraw-card">
 <div class="card-header"><div class="card-icon">⇄</div><div><div class="card-title">Confirm Your Amount</div><div class="card-subtitle">This na the amount from first page. No need type again.</div></div></div>
-<div class="form-group"><label for="convAmount">Amount From First Page (Points) - Locked</label><input id="convAmount" class="form-control" type="number" min="0" placeholder="e.g. 60000" readonly oninput="onConvInput()"></div>
+<div class="form-group"><label for="convAmount">Amount From First Page - Locked</label><input id="convAmount" class="form-control" type="number" min="0" placeholder="e.g. 15000" readonly oninput="onConvInput()"></div>
 <div class="conv-result"><small>YOU GO RECEIVE FOR YOUR ACCOUNT</small><strong id="convNaira">₦0</strong><span id="convDetail">Enter amount above to see conversion</span></div>
-<div class="info-box"><div class="info-row"><span>Dashboard points you enter</span><strong id="convPointsInfo">0</strong></div><div class="info-row"><span>Conversion</span><strong>÷ 10</strong></div><div class="info-row"><span>Bank / Method</span><strong id="convMethodInfo">—</strong></div><div class="info-row"><span>Withdrawal Code</span><strong id="convCodeInfo">Verified ✓</strong></div></div>
+<div class="info-box"><div class="info-row"><span>Dashboard amount you enter</span><strong id="convPointsInfo">0</strong></div><div class="info-row"><span>Conversion</span><strong>÷ 10</strong></div><div class="info-row"><span>Bank / Method</span><strong id="convMethodInfo">—</strong></div><div class="info-row"><span>Withdrawal Code</span><strong id="convCodeInfo">Verified ✓</strong></div></div>
 <button type="button" class="withdraw-button" id="convConfirmBtn" onclick="confirmConversion()">Confirm Conversion &amp; Submit Withdrawal →</button>
 <button type="button" class="modal-btn modal-cancel" style="width:100%;margin-top:10px" onclick="backToWithdraw()">← Back to Withdrawal</button>
 </section>
@@ -291,7 +291,7 @@ function openWithdrawScheduledPopup(amount){ document.getElementById("schedAmoun
 function closeWithdrawScheduledPopup(){ const o=document.getElementById("withdrawScheduledOverlay"); o.classList.remove("show"); o.style.display="none"; document.body.style.overflow=""; if(schedTimer){clearInterval(schedTimer); schedTimer=null;} }
 document.getElementById("withdrawScheduledOverlay").addEventListener("click",function(e){ if(e.target===this) closeWithdrawScheduledPopup(); });
 function money(a){return"₦"+Number(a||0).toLocaleString("en-NG")}
-function getMinimumWithdrawal(t){return t==="affiliate"?20000:60000}
+function getMinimumWithdrawal(t){return t==="affiliate"?20000:15000}
 function getSelectedBalance(){return document.getElementById("withdrawalType").value==="affiliate"?affiliateBalance:walletBalance}
 function getWithdrawalTypeLabel(t){return t==="affiliate"?"Affiliate Earnings":"Regular Earnings"}
 function isSuperUser(){return String(currentUser?.package||currentUser?.plan||"").toUpperCase().includes("SUPER")}
@@ -304,7 +304,7 @@ function getMinimumMsg(type,balance,amount){
   if(amount && Number(amount)>0 && Number(amount)<min){
     return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+". The amount you entered ("+Number(amount).toLocaleString("en-NG")+" ) is below the required minimum. Please increase your withdrawal amount to at least "+money(min)+" .";
   }
-  return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+". Your current "+label+" balance is "+money(base)+" points. You need "+money(remain)+" more points to become eligible for withdrawal. Please continue earning to reach the minimum.";
+  return "You have not yet reached the minimum withdrawal amount. The minimum withdrawal for "+label+" is "+money(min)+". Your current "+label+" balance is "+money(base)+". You need "+money(remain)+" more to become eligible for withdrawal. Please continue earning to reach the minimum.";
 }
 function hasReachedMinimum(type,balance,amount){
   const min=getMinimumWithdrawal(type);
@@ -316,7 +316,6 @@ function showBlockedAndGoBack(msg){
   clearTimeout(_blockedTimer);
   _blockedTimer=setTimeout(()=>{ clearMessage(); },4000);
 }
-/* ✅ UPDATED: Portal closed = show 20th popup + timer, NOT red error */
 function showRegularBlocked(amount){ openWithdrawScheduledPopup(amount || Number(document.getElementById("amount").value||0)); return false; }
 function showAffiliateBlocked(amount){ openWithdrawScheduledPopup(amount || Number(document.getElementById("amount").value||0)); return false; }
 function showMinimumBlocked(type,balance,amount){const cta=document.getElementById("withdrawUpgradeCta");if(cta)cta.classList.remove("show");showMessage(getMinimumMsg(type,balance,amount),"info");return false}
@@ -344,8 +343,8 @@ async function loadWithdrawalSettings(){
   }catch(e){}
   updatePortalStatus();
 }
-function updateQuickAmounts(t){const a=t==="affiliate"?[20000,30000,50000]:[60000,70000,100000];["quickAmount1","quickAmount2","quickAmount3"].forEach((id,i)=>{const b=document.getElementById(id);b.textContent=money(a[i]);b.onclick=()=>setAmount(a[i],b)})}
-function updateBalance(){const t=document.getElementById("withdrawalType").value,s=getSelectedBalance();document.getElementById("walletBalance").textContent=money(s);document.getElementById("infoBalance").textContent=money(s);document.getElementById("typeBalance").textContent=money(s);document.getElementById("infoWithdrawalType").textContent=getWithdrawalTypeLabel(t);document.getElementById("typeBalanceLabel").textContent="Available balance";document.getElementById("amount").min=getMinimumWithdrawal(t);document.getElementById("infoMinimum").textContent=money(getMinimumWithdrawal(t))+" points";document.getElementById("infoCountry").textContent=document.getElementById("country").value;document.getElementById("balanceNote").textContent="Minimum withdrawal for "+getWithdrawalTypeLabel(t)+" is "+money(getMinimumWithdrawal(t))+" points.";updateQuickAmounts(t);updatePortalStatus()}
+function updateQuickAmounts(t){const a=t==="affiliate"?[20000,30000,50000]:[15000,20000,30000];["quickAmount1","quickAmount2","quickAmount3"].forEach((id,i)=>{const b=document.getElementById(id);b.textContent=money(a[i]);b.onclick=()=>setAmount(a[i],b)})}
+function updateBalance(){const t=document.getElementById("withdrawalType").value,s=getSelectedBalance();document.getElementById("walletBalance").textContent=money(s);document.getElementById("infoBalance").textContent=money(s);document.getElementById("typeBalance").textContent=money(s);document.getElementById("infoWithdrawalType").textContent=getWithdrawalTypeLabel(t);document.getElementById("typeBalanceLabel").textContent="Available balance";document.getElementById("amount").min=getMinimumWithdrawal(t);document.getElementById("infoMinimum").textContent=money(getMinimumWithdrawal(t));document.getElementById("infoCountry").textContent=document.getElementById("country").value;document.getElementById("balanceNote").textContent="Minimum withdrawal for "+getWithdrawalTypeLabel(t)+" is "+money(getMinimumWithdrawal(t))+"";updateQuickAmounts(t);updatePortalStatus()}
 function onCountryChange(){const c=document.getElementById("country").value;document.querySelectorAll(".method-box").forEach(b=>b.classList.remove("active"));document.getElementById("method-"+c).classList.add("active");document.getElementById("infoCountry").textContent=c;loadSavedForCountry(c);clearMessage()}
 function setGhanaMethod(m){ghanaMethod=m;document.getElementById("ghBankToggle").classList.toggle("active",m==="BANK");document.getElementById("ghMomoToggle").classList.toggle("active",m==="MOMO");document.getElementById("gh-bank-section").style.display=m==="BANK"?"block":"none";document.getElementById("gh-momo-section").style.display=m==="MOMO"?"block":"none"}
 function setCameroonMethod(m){cameroonMethod=m;document.getElementById("cmBankToggle").classList.toggle("active",m==="BANK");document.getElementById("cmMomoToggle").classList.toggle("active",m==="MOMO");document.getElementById("cm-bank-section").style.display=m==="BANK"?"block":"none";document.getElementById("cm-momo-section").style.display=m==="MOMO"?"block":"none"}
@@ -367,7 +366,7 @@ document.getElementById("withdrawalType").addEventListener("change",function(){d
 function setAmount(a,b){document.getElementById("amount").value=a;document.querySelectorAll(".amount-btn").forEach(i=>i.classList.remove("active"));if(b)b.classList.add("active")}
 document.getElementById("amount").addEventListener("input",function(){document.querySelectorAll(".amount-btn").forEach(b=>b.classList.remove("active"))});
 document.getElementById("accountNumber").addEventListener("input",function(){this.value=this.value.replace(/\D/g,"").slice(0,10)});
-function openConfirmModal(){if(!pendingWithdrawal)return;document.getElementById("confirmType").textContent=getWithdrawalTypeLabel(pendingWithdrawal.withdrawalType);document.getElementById("confirmCountry").textContent=pendingWithdrawal.country;document.getElementById("confirmMethod").textContent=pendingWithdrawal.method+(pendingWithdrawal.provider?" - "+pendingWithdrawal.provider:"");document.getElementById("confirmAmount").textContent=money(pendingWithdrawal.amount)+" points";if(pendingWithdrawal.country==="Nigeria"){document.getElementById("confirmAccount").textContent=pendingWithdrawal.accountName;document.getElementById("confirmBank").textContent=pendingWithdrawal.bank;document.getElementById("confirmNumber").textContent="****"+pendingWithdrawal.accountNumber.slice(-4)}else if(pendingWithdrawal.method==="MOMO"){document.getElementById("confirmAccount").textContent=pendingWithdrawal.name;document.getElementById("confirmBank").textContent=pendingWithdrawal.provider;document.getElementById("confirmNumber").textContent=pendingWithdrawal.number}else if(pendingWithdrawal.method==="USDT"){document.getElementById("confirmAccount").textContent="USDT TRC20";document.getElementById("confirmBank").textContent="TRON";document.getElementById("confirmNumber").textContent=pendingWithdrawal.usdtAddress.slice(0,8)+"..."+pendingWithdrawal.usdtAddress.slice(-6)}else{document.getElementById("confirmAccount").textContent=pendingWithdrawal.accountName||pendingWithdrawal.name||pendingWithdrawal.bankName;document.getElementById("confirmBank").textContent=pendingWithdrawal.bank||pendingWithdrawal.bankName;document.getElementById("confirmNumber").textContent=pendingWithdrawal.accountNumber||pendingWithdrawal.account||""}document.getElementById("confirmModal").classList.add("show");document.body.style.overflow="hidden"}
+function openConfirmModal(){if(!pendingWithdrawal)return;document.getElementById("confirmType").textContent=getWithdrawalTypeLabel(pendingWithdrawal.withdrawalType);document.getElementById("confirmCountry").textContent=pendingWithdrawal.country;document.getElementById("confirmMethod").textContent=pendingWithdrawal.method+(pendingWithdrawal.provider?" - "+pendingWithdrawal.provider:"");document.getElementById("confirmAmount").textContent=money(pendingWithdrawal.amount);if(pendingWithdrawal.country==="Nigeria"){document.getElementById("confirmAccount").textContent=pendingWithdrawal.accountName;document.getElementById("confirmBank").textContent=pendingWithdrawal.bank;document.getElementById("confirmNumber").textContent="****"+pendingWithdrawal.accountNumber.slice(-4)}else if(pendingWithdrawal.method==="MOMO"){document.getElementById("confirmAccount").textContent=pendingWithdrawal.name;document.getElementById("confirmBank").textContent=pendingWithdrawal.provider;document.getElementById("confirmNumber").textContent=pendingWithdrawal.number}else if(pendingWithdrawal.method==="USDT"){document.getElementById("confirmAccount").textContent="USDT TRC20";document.getElementById("confirmBank").textContent="TRON";document.getElementById("confirmNumber").textContent=pendingWithdrawal.usdtAddress.slice(0,8)+"..."+pendingWithdrawal.usdtAddress.slice(-6)}else{document.getElementById("confirmAccount").textContent=pendingWithdrawal.accountName||pendingWithdrawal.name||pendingWithdrawal.bankName;document.getElementById("confirmBank").textContent=pendingWithdrawal.bank||pendingWithdrawal.bankName;document.getElementById("confirmNumber").textContent=pendingWithdrawal.accountNumber||pendingWithdrawal.account||""}document.getElementById("confirmModal").classList.add("show");document.body.style.overflow="hidden"}
 function closeConfirmModal(){if(submittingWithdrawal)return;document.getElementById("confirmModal").classList.remove("show");document.body.style.overflow=""}
 document.getElementById("confirmModal").addEventListener("click",function(e){if(e.target===this)closeConfirmModal()});
 function openActivationModal(){
@@ -418,7 +417,7 @@ function openConversionPage(){
   const firstPagePoints = Number(pendingWithdrawal.amount||0);
   document.getElementById("page1").style.display="none";
   const cp=document.getElementById("conversionPage"); cp.classList.add("show"); cp.style.display="block";
-  document.getElementById("convBalance").textContent=money(bal)+" points";
+  document.getElementById("convBalance").textContent=money(bal);
   document.getElementById("convMethodInfo").textContent=(pendingWithdrawal.method||"Bank")+" - "+(pendingWithdrawal.bank||pendingWithdrawal.provider||"");
   const codeEl=document.getElementById("convCodeInfo");
   if(codeEl) codeEl.textContent = "Verified ✓";
@@ -443,10 +442,10 @@ function onConvInput(){
   convPoints = pts;
   convNaira = pts>0 ? Math.floor(pts / CONVERT_DIVISOR) : 0;
   document.getElementById("convNaira").textContent = money(convNaira);
-  document.getElementById("convPointsInfo").textContent = pts.toLocaleString("en-NG")+" points";
-  document.getElementById("convDetail").textContent = pts>0 ? pts.toLocaleString("en-NG")+" points ÷ "+CONVERT_DIVISOR+" = "+money(convNaira)+" go drop for your account" : "Enter amount above to see conversion";
+  document.getElementById("convPointsInfo").textContent = pts.toLocaleString("en-NG");
+  document.getElementById("convDetail").textContent = pts>0 ? pts.toLocaleString("en-NG")+" ÷ "+CONVERT_DIVISOR+" = "+money(convNaira)+" go drop for your account" : "Enter amount above to see conversion";
   const msg=document.getElementById("convMessage");
-  if(pts>bal){ msg.textContent="Insufficient balance. Your balance na "+money(bal)+" points."; msg.className="form-message error"; msg.style.display="block"; }
+  if(pts>bal){ msg.textContent="Insufficient balance. Your balance na "+money(bal)+"."; msg.className="form-message error"; msg.style.display="block"; }
   else { msg.textContent=""; msg.className="form-message"; msg.style.display="none"; }
 }
 async function confirmConversion(){
@@ -456,8 +455,8 @@ async function confirmConversion(){
   const pts = Number(pendingWithdrawal.amount||0);
   const min = getMinimumWithdrawal(pendingWithdrawal.withdrawalType);
   if(!pts || pts<=0){ const m=document.getElementById("convMessage"); m.textContent="Please go back and enter amount again."; m.className="form-message info"; m.style.display="block"; return; }
-  if(pts>bal){ const m=document.getElementById("convMessage"); m.textContent="Insufficient balance. Your balance na "+money(bal)+" points."; m.className="form-message error"; m.style.display="block"; return; }
-  if(pts < min){ const m=document.getElementById("convMessage"); m.textContent="Minimum na "+money(min)+" points. First page amount na "+pts.toLocaleString("en-NG")+" points."; m.className="form-message error"; m.style.display="block"; return; }
+  if(pts>bal){ const m=document.getElementById("convMessage"); m.textContent="Insufficient balance. Your balance na "+money(bal)+"."; m.className="form-message error"; m.style.display="block"; return; }
+  if(pts < min){ const m=document.getElementById("convMessage"); m.textContent="Minimum na "+money(min)+". First page amount na "+pts.toLocaleString("en-NG")+"."; m.className="form-message error"; m.style.display="block"; return; }
   convPoints=pts; convNaira=Math.floor(pts/CONVERT_DIVISOR);
   if(convNaira<=0){ const m=document.getElementById("convMessage"); m.textContent="Amount too small after conversion."; m.className="form-message error"; m.style.display="block"; return; }
   pendingWithdrawal.points_used = pts;
@@ -476,9 +475,8 @@ async function submitWithdrawal(){
   if(!Number.isFinite(amt)||amt<=0){showMessage("Please enter withdrawal amount","info");document.getElementById("amount").focus();return}
   if(amt<min){showMinimumBlocked(wt,sel,amt);return}
   if(sel<min){showMinimumBlocked(wt,sel,amt);return}
-  if(amt>sel){showMessage("Insufficient balance. Your available balance is "+money(sel)+" points.","error");return}
+  if(amt>sel){showMessage("Insufficient balance. Your available balance is "+money(sel)+".","error");return}
   await loadWithdrawalSettings();
-  /* ✅ GATED: Only here popup shows - minimum reached + Request clicked + portal CLOSED */
   if(!isPortalOpenFor(wt)){ if(wt==="regular") showRegularBlocked(amt); else showAffiliateBlocked(amt); return; }
   const d=getCurrentDetails();
   const missingAcct=getMissingAccountNumber(d);
