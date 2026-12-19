@@ -1,158 +1,1172 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#321047">
+<meta name="description" content="Jovia Network official online support centre.">
 <title>Online Support | Jovia Network</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--purple:#321047;--purple-light:#5a1c76;--gold:#f7b500;--bg:#f7f6fa;--text:#24192b;--muted:#817986;--border:#ebe7ef;--success:#208a55;--success-bg:#edf9f2;--danger:#c83c3c}
-body{min-height:100vh;font-family:Inter,Arial,sans-serif;background:radial-gradient(circle at 50% -10%,rgba(82,20,105,.07),transparent 34%),var(--bg);color:var(--text)}
+
+:root{
+ --purple:#321047;
+ --purple2:#51206b;
+ --light-purple:#f5eff9;
+ --gold:#f7b500;
+ --bg:#f7f6fa;
+ --white:#fff;
+ --text:#24192b;
+ --muted:#89818e;
+ --border:#ebe6ef;
+ --green:#208a55;
+ --green-bg:#eff9f3;
+ --red:#c83c3c;
+}
+
+body{
+ min-height:100vh;
+ font-family:Inter,Arial,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ -webkit-font-smoothing:antialiased;
+}
+
 button,input,textarea{font:inherit}
 button{cursor:pointer}
-.app{width:100%;max-width:720px;min-height:100vh;margin:auto;padding:15px 17px 115px}
-.topbar-wrap{position:sticky;top:0;z-index:300;padding-bottom:14px;background:linear-gradient(to bottom,var(--bg) 0%,rgba(247,246,250,.97) 78%,transparent)}
-.topbar{min-height:70px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:19px;background:rgba(255,255,255,.96);box-shadow:0 7px 24px rgba(40,20,50,.045)}
-.topbar-left,.brand{display:flex;align-items:center;gap:10px}
-.back-btn{width:42px;height:42px;border:1px solid var(--border);border-radius:13px;background:#faf9fc;color:var(--purple);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800}
-.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,var(--purple),var(--purple-light));color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:950}
-.brand-name{color:var(--purple);font-size:15px;font-weight:950}
-.brand-sub{display:block;margin-top:5px;color:#958d99;font-size:7px;font-weight:900;letter-spacing:2.2px}
-.header-page{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-.header-page-dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
-.page-heading{margin:7px 2px 16px}
-.page-label{display:inline-flex;align-items:center;gap:7px;margin-bottom:9px;color:#927f99;font-size:9px;font-weight:900;letter-spacing:2px}
-.page-label:before{content:"";width:18px;height:2px;border-radius:10px;background:var(--gold)}
-.page-heading h1{color:var(--purple);font-size:31px;line-height:1.1;letter-spacing:-1.1px;font-weight:900}
-.page-heading p{max-width:560px;margin-top:9px;color:var(--muted);font-size:11px;line-height:1.7}
-.card{margin-bottom:25px;padding:21px;border:1px solid var(--border);border-radius:22px;background:#fff;box-shadow:0 12px 35px rgba(40,20,50,.055)}
-.support-note{font-size:11px;color:#5a4a68;line-height:1.7;background:#fffdf0;border:1px dashed #e5c35b;border-radius:12px;padding:13px;margin-bottom:14px}
-.support-note b{color:#321047}
-.form-group{margin-bottom:14px}
-.form-group label{display:block;margin-bottom:7px;color:var(--purple);font-size:10px;font-weight:800}
-.form-control{width:100%;min-height:48px;padding:13px 14px;border:1px solid var(--border);border-radius:12px;outline:none;background:#fbfafc;color:var(--text);font-size:12px}
-.form-control:focus{border-color:#bca8c7;background:#fff}
-.chat{height:340px;overflow-y:auto;padding:12px;border:1px solid #eeeaf1;border-radius:13px;background:#faf9fc;display:flex;flex-direction:column;gap:10px;margin:12px 0}
-.msg{max-width:88%;padding:10px 12px;border-radius:13px;font-size:11.5px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere}
-.msg.user{align-self:flex-end;background:#321047;color:#fff;border-bottom-right-radius:4px}
-.msg.admin{align-self:flex-start;background:#fff;border:1px solid #eeeaf1;color:var(--text);border-bottom-left-radius:4px}
-.msg small{display:block;margin-top:6px;opacity:.75;font-size:8.5px}
-.msg img{width:100%;border-radius:9px;margin-top:7px;cursor:zoom-in}
-.upload-label{display:block;margin-top:6px;color:#321047;font-size:10px;font-weight:800}
-.upload-input{width:100%;margin-top:6px;padding:10px;border:1px solid #e7dff0;border-radius:10px;background:#fff;font-size:10px}
-.preview-img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:10px;display:none}
-.row{display:flex;gap:8px}
-.row textarea{flex:1;min-height:52px;resize:none;padding:11px;border:1px solid #e7dff0;border-radius:12px;outline:none;font-size:11.5px}
-.send{border:0;background:#321047;color:#fff;padding:0 18px;border-radius:12px;font-weight:900;font-size:11px}
-.status{display:none;margin-bottom:12px;padding:12px;border-radius:12px;font-size:11px;font-weight:700;line-height:1.6}
+
+.app{
+ width:100%;
+ max-width:760px;
+ min-height:100vh;
+ margin:auto;
+ padding:15px 17px 115px;
+}
+
+/* HEADER */
+
+.topbar-wrap{
+ position:sticky;
+ top:0;
+ z-index:300;
+ padding-bottom:15px;
+ background:linear-gradient(to bottom,var(--bg) 80%,transparent);
+}
+
+.topbar{
+ min-height:72px;
+ padding:11px 14px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ border:1px solid var(--border);
+ border-radius:18px;
+ background:rgba(255,255,255,.97);
+ box-shadow:0 5px 20px rgba(40,20,50,.035);
+}
+
+.topbar-left,.brand{
+ display:flex;
+ align-items:center;
+ gap:11px;
+}
+
+.back-btn{
+ width:41px;
+ height:41px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:#faf9fc;
+ color:var(--purple);
+ font-size:22px;
+ font-weight:800;
+}
+
+.brand-mark{
+ width:42px;
+ height:42px;
+ border-radius:13px;
+ background:linear-gradient(145deg,var(--purple),var(--purple2));
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:white;
+ font-size:21px;
+ font-weight:900;
+}
+
+.brand-name{
+ color:var(--purple);
+ font-size:15px;
+ font-weight:900;
+}
+
+.brand-sub{
+ display:block;
+ margin-top:4px;
+ color:#9b91a1;
+ font-size:8px;
+ font-weight:900;
+ letter-spacing:2.3px;
+}
+
+.header-page{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ color:var(--purple);
+ font-size:10px;
+ font-weight:800;
+ letter-spacing:1px;
+ text-transform:uppercase;
+}
+
+.header-page-dot{
+ width:8px;
+ height:8px;
+ border-radius:50%;
+ background:#25a566;
+ box-shadow:0 0 0 4px #e8f6ee;
+}
+
+/* PAGE INTRO */
+
+.page-heading{
+ margin:13px 2px 20px;
+}
+
+.page-label{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin-bottom:11px;
+ color:#96879e;
+ font-size:9px;
+ font-weight:900;
+ letter-spacing:2px;
+}
+
+.page-label:before{
+ content:"";
+ width:19px;
+ height:2px;
+ background:var(--gold);
+ border-radius:10px;
+}
+
+.page-heading h1{
+ color:var(--purple);
+ font-size:30px;
+ font-weight:900;
+ letter-spacing:-1.2px;
+}
+
+.page-heading p{
+ margin-top:9px;
+ max-width:550px;
+ color:var(--muted);
+ font-size:11px;
+ line-height:1.8;
+}
+
+/* MAIN CARD */
+
+.card{
+ margin-bottom:25px;
+ padding:20px;
+ border:1px solid var(--border);
+ border-radius:21px;
+ background:white;
+ box-shadow:0 12px 35px rgba(40,20,50,.045);
+}
+
+/* SUPPORT INFORMATION */
+
+.support-note{
+ display:flex;
+ gap:12px;
+ align-items:flex-start;
+ padding:15px;
+ margin-bottom:18px;
+ border:1px solid #f0e2ac;
+ border-radius:14px;
+ background:#fffdf5;
+}
+
+.note-icon{
+ width:35px;
+ height:35px;
+ flex-shrink:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:11px;
+ background:#fff3ce;
+ font-size:17px;
+}
+
+.note-content{
+ color:#66586c;
+ font-size:10.5px;
+ line-height:1.8;
+}
+
+.note-content strong{
+ color:var(--purple);
+}
+
+/* FORM */
+
+.form-group{
+ margin-bottom:16px;
+}
+
+.form-group label{
+ display:block;
+ margin-bottom:8px;
+ color:var(--purple);
+ font-size:10px;
+ font-weight:800;
+}
+
+.form-control{
+ width:100%;
+ min-height:47px;
+ padding:13px 14px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ outline:none;
+ background:#fcfbfd;
+ color:var(--text);
+ font-size:11.5px;
+ transition:.2s;
+}
+
+.form-control:focus{
+ border-color:var(--purple2);
+ background:white;
+ box-shadow:0 0 0 3px rgba(81,32,107,.07);
+}
+
+/* CHAT HEADER */
+
+.chat-heading{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin-top:23px;
+ margin-bottom:11px;
+}
+
+.chat-heading h3{
+ color:var(--purple);
+ font-size:12px;
+ font-weight:900;
+}
+
+.chat-online{
+ display:flex;
+ align-items:center;
+ gap:6px;
+ color:#258252;
+ font-size:9px;
+ font-weight:800;
+}
+
+.chat-online span{
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:#29a667;
+}
+
+/* CHAT AREA */
+
+.chat{
+ height:390px;
+ overflow-y:auto;
+ padding:15px 12px;
+ border:1px solid #eee9f1;
+ border-radius:15px;
+ background:#f9f8fb;
+ display:flex;
+ flex-direction:column;
+ gap:13px;
+ scroll-behavior:smooth;
+}
+
+.chat::-webkit-scrollbar{width:4px}
+.chat::-webkit-scrollbar-thumb{
+ background:#d9cedf;
+ border-radius:10px;
+}
+
+.empty-chat{
+ margin:auto;
+ padding:25px 10px;
+ text-align:center;
+ color:var(--muted);
+ font-size:11px;
+ line-height:1.8;
+}
+
+.msg{
+ max-width:88%;
+ padding:12px 13px;
+ border-radius:14px;
+ font-size:11.5px;
+ line-height:1.75;
+ word-break:break-word;
+ overflow-wrap:anywhere;
+}
+
+.msg.user{
+ align-self:flex-end;
+ color:white;
+ background:linear-gradient(140deg,var(--purple),#51206b);
+ border-bottom-right-radius:4px;
+}
+
+.msg.admin{
+ align-self:flex-start;
+ color:#45364d;
+ background:white;
+ border:1px solid #eee9f1;
+ border-bottom-left-radius:4px;
+ box-shadow:0 3px 10px rgba(40,20,50,.025);
+}
+
+.msg small{
+ display:block;
+ margin-top:7px;
+ font-size:8.5px;
+ opacity:.7;
+}
+
+.msg img{
+ display:block;
+ width:100%;
+ max-height:230px;
+ object-fit:contain;
+ margin-top:9px;
+ border-radius:9px;
+ background:#f1edf4;
+ cursor:zoom-in;
+}
+
+/* UPLOAD */
+
+.upload-section{
+ margin-top:20px;
+}
+
+.section-title{
+ display:block;
+ margin-bottom:9px;
+ color:var(--purple);
+ font-size:10px;
+ font-weight:900;
+}
+
+.upload-box{
+ padding:16px;
+ border:1px dashed #cfc0d8;
+ border-radius:13px;
+ background:#fcfaff;
+ text-align:center;
+}
+
+.upload-icon{
+ font-size:23px;
+ margin-bottom:7px;
+}
+
+.upload-box p{
+ color:#66586c;
+ font-size:10px;
+ line-height:1.7;
+}
+
+.upload-box strong{
+ color:var(--purple);
+}
+
+.upload-input{
+ width:100%;
+ margin-top:12px;
+ padding:10px;
+ border:1px solid var(--border);
+ border-radius:9px;
+ background:white;
+ font-size:10px;
+}
+
+.preview-img{
+ display:none;
+ width:100%;
+ max-height:220px;
+ object-fit:contain;
+ margin-top:12px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:#f7f5f9;
+}
+
+/* QUICK REPLIES */
+
+.quick-title{
+ margin:20px 0 10px;
+ color:var(--purple);
+ font-size:10px;
+ font-weight:900;
+}
+
+.quick{
+ display:flex;
+ gap:7px;
+ flex-wrap:wrap;
+}
+
+.quick button{
+ padding:9px 12px;
+ border:1px solid #e8deed;
+ border-radius:30px;
+ background:#faf7fc;
+ color:var(--purple);
+ font-size:9px;
+ font-weight:800;
+ transition:.2s;
+}
+
+.quick button:active{
+ background:var(--light-purple);
+}
+
+/* MESSAGE COMPOSER */
+
+.composer-title{
+ margin:20px 0 9px;
+ color:var(--purple);
+ font-size:10px;
+ font-weight:900;
+}
+
+.row{
+ display:flex;
+ align-items:stretch;
+ gap:9px;
+}
+
+.row textarea{
+ flex:1;
+ min-width:0;
+ min-height:53px;
+ max-height:130px;
+ resize:vertical;
+ padding:13px;
+ border:1px solid #e5dce9;
+ border-radius:12px;
+ outline:none;
+ background:#fcfbfd;
+ color:var(--text);
+ font-size:11px;
+ line-height:1.6;
+}
+
+.row textarea:focus{
+ border-color:var(--purple2);
+ background:white;
+}
+
+.send{
+ min-width:85px;
+ border:0;
+ border-radius:12px;
+ background:var(--purple);
+ color:white;
+ font-size:11px;
+ font-weight:900;
+ transition:.2s;
+}
+
+.send:hover{background:var(--purple2)}
+.send:disabled{opacity:.55;cursor:not-allowed}
+
+.send-icon{
+ margin-left:4px;
+}
+
+/* STATUS */
+
+.status{
+ display:none;
+ margin-bottom:14px;
+ padding:12px 13px;
+ border-radius:11px;
+ font-size:10.5px;
+ font-weight:700;
+ line-height:1.7;
+}
+
 .status.show{display:block}
-.status.success{background:var(--success-bg);color:var(--success);border:1px solid #ccebd8}
-.status.error{background:#fff0f0;color:var(--danger);border:1px solid #f0cccc}
-.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.quick button{border:1px solid #e7dff0;background:#f8fafc;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:800;color:#321047}
-.bottom-nav{position:fixed;z-index:400;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 12px calc(9px + env(safe-area-inset-bottom));border-top:1px solid rgba(235,231,239,.95);background:rgba(255,255,255,.97);backdrop-filter:blur(18px)}
-.nav{min-height:48px;border:0;background:none;color:#88818c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9px;font-weight:800}
-.nav-icon{width:38px;height:27px;display:flex;align-items:center;justify-content:center;font-size:19px}
+
+.status.success{
+ background:var(--green-bg);
+ color:var(--green);
+ border:1px solid #ccebd8;
+}
+
+.status.error{
+ background:#fff1f1;
+ color:var(--red);
+ border:1px solid #f0cccc;
+}
+
+.helper-text{
+ margin-top:12px;
+ color:var(--muted);
+ font-size:9px;
+ line-height:1.8;
+ text-align:center;
+}
+
+/* BOTTOM NAVIGATION */
+
+.bottom-nav{
+ position:fixed;
+ z-index:400;
+ left:50%;
+ bottom:0;
+ transform:translateX(-50%);
+ width:100%;
+ max-width:760px;
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+ border-top:1px solid var(--border);
+ background:rgba(255,255,255,.97);
+ backdrop-filter:blur(15px);
+}
+
+.nav{
+ min-height:48px;
+ border:0;
+ background:none;
+ color:#89818e;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:4px;
+ font-size:9px;
+ font-weight:800;
+}
+
+.nav-icon{
+ font-size:19px;
+ line-height:1;
+}
+
 .nav.active{color:var(--purple)}
-@media(max-width:420px){.app{padding-left:12px;padding-right:12px}.card{padding:16px}.page-heading h1{font-size:28px}}
+
+/* MOBILE */
+
+@media(max-width:480px){
+ .app{padding:12px 12px 110px}
+ .card{padding:15px;border-radius:17px}
+ .page-heading h1{font-size:27px}
+ .chat{height:370px;padding:12px 9px}
+ .msg{max-width:92%}
+ .send{min-width:76px}
+ .topbar{min-height:65px}
+}
+
+@media(min-width:600px){
+ .app{padding-top:20px}
+ .card{padding:24px}
+}
 </style>
 </head>
+
 <body>
+
 <div class="app">
-<div class="topbar-wrap"><header class="topbar"><div class="topbar-left"><button class="back-btn" type="button" onclick="history.back()">←</button><div class="brand"><div class="brand-mark">J</div><div class="brand-text"><div class="brand-name">Jovia</div><span class="brand-sub">NETWORK</span></div></div></div><div class="header-page"><span class="header-page-dot"></span>Support</div></header></div>
-<section class="page-heading"><div class="page-label">ONLINE SUPPORT</div><h1>Chat with Support</h1><p>Send your proof of payment and chat with Admin here. No Telegram needed. Admin go reply you for this same page.</p></section>
-<section class="card">
-<div class="support-note">👋 Hello, welcome to Jovia Support.<br>Send your <b>proof of payment screenshot</b> + your <b>username</b>. For USDT, also paste your <b>Transaction Hash</b>. Please keep your proof clear.</div>
-<div id="supportStatus" class="status"></div>
-<div class="form-group"><label for="supportTopic">What do you need help with?</label><input id="supportTopic" class="form-control" value="Withdrawal Code - Proof of Payment"></div>
-<div class="form-group" id="usdtHashWrap"><label for="usdtTxHash2">Transaction Hash / ID — for USDT only (optional)</label><input id="usdtTxHash2" class="form-control" placeholder="Paste your USDT transaction hash"></div>
-<div class="chat" id="supportChat"><p style="text-align:center;color:#958d99;padding:20px;font-size:11px">Loading your chat...</p></div>
-<label class="upload-label">Attach Proof of Payment — Screenshot (optional)</label>
-<input id="supportFile" class="upload-input" type="file" accept="image/*,.pdf">
-<img id="supportPreview" class="preview-img" alt="">
-<div class="quick"><button type="button" onclick="useQuick('Hello Support, I have paid for my withdrawal code. Here is my proof. Please verify and send my code. Thank you.')">I paid for Code</button><button type="button" onclick="useQuick('Hello Support, I sent 12 USDT BEP20. Here is my transaction hash and proof. Please verify.')">I sent USDT</button><button type="button" onclick="useQuick('Hello Support, I have not received my withdrawal code yet. Please help me check.')">Code not received</button></div>
-<div class="row"><textarea id="supportText" placeholder="Type your message to Support..."></textarea><button class="send" type="button" onclick="sendSupportMessage()">Send</button></div>
-<p style="font-size:10px;color:#817986;margin-top:10px;line-height:1.6;text-align:center">After Admin confirms your payment, your code will be sent to your notifications and to this chat.</p>
-</section>
+
+<!-- HEADER -->
+
+<div class="topbar-wrap">
+<header class="topbar">
+
+<div class="topbar-left">
+
+<button class="back-btn" type="button" onclick="history.back()" aria-label="Go back">←</button>
+
+<div class="brand">
+<div class="brand-mark">J</div>
+<div>
+<div class="brand-name">Jovia</div>
+<span class="brand-sub">NETWORK</span>
 </div>
+</div>
+
+</div>
+
+<div class="header-page">
+<span class="header-page-dot"></span>
+Support
+</div>
+
+</header>
+</div>
+
+<!-- INTRODUCTION -->
+
+<section class="page-heading">
+
+<div class="page-label">OFFICIAL SUPPORT CENTRE</div>
+
+<h1>We're here to help.</h1>
+
+<p>
+Welcome to Jovia Network Support. Send us a message, submit your payment evidence and communicate directly with our support team.
+</p>
+
+</section>
+
+<!-- SUPPORT CARD -->
+
+<section class="card">
+
+<div class="support-note">
+
+<div class="note-icon">👋</div>
+
+<div class="note-content">
+<strong>Welcome to Jovia Support.</strong><br>
+Please provide your correct username and attach a clear proof of payment where applicable. For USDT transactions, include your transaction hash for verification.
+</div>
+
+</div>
+
+<div id="supportStatus" class="status" role="status" aria-live="polite"></div>
+
+<!-- SUPPORT TOPIC -->
+
+<div class="form-group">
+
+<label for="supportTopic">SUPPORT CATEGORY</label>
+
+<input
+id="supportTopic"
+class="form-control"
+value="Withdrawal Code - Proof of Payment"
+placeholder="Enter your support topic"
+>
+
+</div>
+
+<!-- TRANSACTION HASH -->
+
+<div class="form-group">
+
+<label for="usdtTxHash2">TRANSACTION HASH / ID (USDT ONLY)</label>
+
+<input
+id="usdtTxHash2"
+class="form-control"
+placeholder="Paste your transaction hash (optional)"
+>
+
+</div>
+
+<!-- CHAT -->
+
+<div class="chat-heading">
+
+<h3>Support Conversation</h3>
+
+<div class="chat-online">
+<span></span>
+Support Chat
+</div>
+
+</div>
+
+<div class="chat" id="supportChat" aria-live="polite">
+
+<div class="empty-chat">Loading your conversation...</div>
+
+</div>
+
+<!-- PROOF UPLOAD -->
+
+<div class="upload-section">
+
+<label class="section-title">PROOF OF PAYMENT</label>
+
+<div class="upload-box">
+
+<div class="upload-icon">📎</div>
+
+<p>
+<strong>Attach your payment screenshot</strong><br>
+Select a clear image of your payment receipt.<br>
+Maximum file size: 5MB.
+</p>
+
+<input
+id="supportFile"
+class="upload-input"
+type="file"
+accept="image/jpeg,image/png,image/webp"
+>
+
+<img
+id="supportPreview"
+class="preview-img"
+alt="Payment proof preview"
+>
+
+</div>
+
+</div>
+
+<!-- QUICK MESSAGES -->
+
+<div class="quick-title">QUICK MESSAGES</div>
+
+<div class="quick">
+
+<button type="button" onclick="useQuick('Hello Support, I have paid for my withdrawal code. Here is my proof. Please verify my payment. Thank you.')">
+Code Payment
+</button>
+
+<button type="button" onclick="useQuick('Hello Support, I have made my USDT BEP20 payment. Here is my transaction hash and proof. Please verify my payment.')">
+USDT Payment
+</button>
+
+<button type="button" onclick="useQuick('Hello Support, I have not received my withdrawal code yet. Kindly help me check the status.')">
+Code Not Received
+</button>
+
+</div>
+
+<!-- MESSAGE COMPOSER -->
+
+<div class="composer-title">YOUR MESSAGE</div>
+
+<div class="row">
+
+<textarea
+id="supportText"
+placeholder="Write your message to our support team..."
+></textarea>
+
+<button
+class="send"
+id="sendBtn"
+type="button"
+onclick="sendSupportMessage()"
+>
+Send <span class="send-icon">➤</span>
+</button>
+
+</div>
+
+<p class="helper-text">
+Your message and attached proof will be submitted to the support team. Please allow time for verification and response.
+</p>
+
+</section>
+
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+
 <nav class="bottom-nav">
-<button class="nav" onclick="location.href='dashboard.html'"><div class="nav-icon">⌂</div>Home</button>
-<button class="nav" onclick="location.href='jobs.html'"><div class="nav-icon">◆</div>Jobs</button>
-<button class="nav" onclick="location.href='history.html'"><div class="nav-icon">◷</div>History</button>
-<button class="nav" onclick="location.href='withdraw.html'"><div class="nav-icon">↓</div>Withdraw</button>
+
+<button class="nav" onclick="location.href='dashboard.html'">
+<div class="nav-icon">⌂</div>
+Home
+</button>
+
+<button class="nav" onclick="location.href='jobs.html'">
+<div class="nav-icon">◆</div>
+Jobs
+</button>
+
+<button class="nav" onclick="location.href='history.html'">
+<div class="nav-icon">◷</div>
+History
+</button>
+
+<button class="nav" onclick="location.href='withdraw.html'">
+<div class="nav-icon">↓</div>
+Withdraw
+</button>
+
 </nav>
+
 <script>
-let currentUser=null, proofData="", pollTimer=null;
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function getParams(){return new URLSearchParams(location.search);}
-function supportKey(){return "jovia_support_"+String(currentUser?.username||currentUser?.email||"guest").toLowerCase();}
-function getLocalMessages(){try{return JSON.parse(localStorage.getItem(supportKey())||"[]")}catch{return[]}}
-function saveLocalMessages(ms){localStorage.setItem(supportKey(),JSON.stringify(ms));}
-function showStatus(t,ok){const el=document.getElementById("supportStatus");el.textContent=t;el.className="status show "+(ok?"success":"error");setTimeout(()=>{el.className="status";},5000);}
-function renderChat(ms){
-  const box=document.getElementById("supportChat");
-  if(!ms.length){box.innerHTML=`<div class="msg admin">Hello, welcome to Jovia Support. How can we help you today?<small>Support Team • Online</small></div>`;return;}
-  box.innerHTML=ms.map(m=>{const isAdmin=m.from==="admin"||m.sender==="admin";const img=m.image||m.proof||"";return `<div class="msg ${isAdmin?"admin":"user"}">${esc(m.text||m.message||"")}${img?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="Proof"></a>`:''}<small>${isAdmin?"Support Team":"You"} • ${esc(m.time||m.created_at||"")}</small></div>`}).join("");
-  box.scrollTop=box.scrollHeight;
+let currentUser=null;
+let proofData="";
+let pollTimer=null;
+let sending=false;
+
+function esc(s){
+ return String(s==null?"":s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
 }
+
+function safeImageUrl(url){
+ try{
+  const parsed=new URL(String(url),location.origin);
+  if(parsed.protocol==="https:" || parsed.protocol==="http:"){
+   return parsed.href;
+  }
+ }catch(e){}
+ return "";
+}
+
+function showStatus(message,success){
+ const el=document.getElementById("supportStatus");
+ el.textContent=message;
+ el.className="status show "+(success?"success":"error");
+}
+
+function renderChat(messages){
+
+ const box=document.getElementById("supportChat");
+
+ if(!messages.length){
+  box.innerHTML=`
+   <div class="empty-chat">
+    <div style="font-size:25px;margin-bottom:10px">💬</div>
+    <strong style="color:#321047">Welcome to Jovia Support</strong><br>
+    Your conversation will appear here.
+   </div>`;
+  return;
+ }
+
+ box.innerHTML=messages.map(m=>{
+
+  const sender=String(m.from||m.sender||"").toLowerCase();
+  const isAdmin=sender==="admin";
+
+  const img=safeImageUrl(m.image||m.proof||m.screenshot||"");
+
+  return `
+   <div class="msg ${isAdmin?"admin":"user"}">
+
+    ${esc(m.text||m.message||"")}
+
+    ${img?`
+     <a href="${esc(img)}" target="_blank" rel="noopener noreferrer">
+      <img src="${esc(img)}" alt="Payment attachment" loading="lazy">
+     </a>
+    `:""}
+
+    <small>
+     ${isAdmin?"Jovia Support Team":"You"}
+     • ${esc(m.time||m.created_at||"")}
+    </small>
+
+   </div>`;
+
+ }).join("");
+
+ box.scrollTop=box.scrollHeight;
+}
+
 async function loadUser(){
-  try{
-    const r=await fetch("/api/me?t="+Date.now(),{credentials:"include",cache:"no-store"});
-    if(r.ok){const d=await r.json();currentUser=d.user||d.data?.user||d.member||d;}
-  }catch(e){}
-  const p=getParams();
-  if(p.get("topic")) document.getElementById("supportTopic").value=p.get("topic");
-  if(p.get("method")) document.getElementById("supportTopic").value=p.get("topic")||("Withdrawal Code - "+p.get("method"));
-  const txt=document.getElementById("supportText");
-  if(p.get("pay") && !txt.value){txt.value="Hello Support, "+p.get("pay")+". Username: "+(currentUser?.username||"")+". Please verify and send my code. Thank you.";}
-  if(p.get("hash")) document.getElementById("usdtTxHash2").value=p.get("hash");
-  await loadMessages(true);
-  if(!pollTimer) pollTimer=setInterval(()=>loadMessages(true),8000);
+
+ try{
+
+  const r=await fetch("/api/me?t="+Date.now(),{
+   credentials:"include",
+   cache:"no-store"
+  });
+
+  if(r.ok){
+
+   const d=await r.json();
+
+   currentUser=d.user||d.data?.user||d.member||d;
+
+  }
+
+ }catch(e){}
+
+ const params=new URLSearchParams(location.search);
+
+ if(params.get("topic")){
+  document.getElementById("supportTopic").value=params.get("topic");
+ }
+
+ if(params.get("hash")){
+  document.getElementById("usdtTxHash2").value=params.get("hash");
+ }
+
+ if(params.get("pay")){
+
+  document.getElementById("supportText").value=
+   "Hello Support, "+
+   params.get("pay")+
+   ". Username: "+
+   (currentUser?.username||"")+
+   ". Please verify and assist me. Thank you.";
+
+ }
+
+ await loadMessages();
+
+ if(!pollTimer){
+  pollTimer=setInterval(loadMessages,5000);
+ }
+
 }
-async function loadMessages(first){
-  // Try server first - admin replies go come from here
-  try{
-    const q=new URLSearchParams({username:currentUser?.username||"",email:currentUser?.email||"",topic:document.getElementById("supportTopic").value||""});
-    const r=await fetch("/api/support?"+q.toString()+"&t="+Date.now(),{credentials:"include",cache:"no-store"});
-    if(r.ok){
-      const d=await r.json();
-      let msgs=[];
-      if(Array.isArray(d)) msgs=d;
-      else if(Array.isArray(d.messages)) msgs=d.messages;
-      else if(Array.isArray(d.conversations) && d.conversations.length) msgs=d.conversations[0].messages||[];
-      else if(d.chat && Array.isArray(d.chat.messages)) msgs=d.chat.messages;
-      if(msgs.length){saveLocalMessages(msgs);renderChat(msgs);return;}
-    }
-  }catch(e){}
-  renderChat(getLocalMessages());
+
+async function loadMessages(){
+
+ try{
+
+  const q=new URLSearchParams({
+   username:currentUser?.username||"",
+   email:currentUser?.email||"",
+   topic:document.getElementById("supportTopic").value||""
+  });
+
+  const r=await fetch(
+   "/api/support?"+q.toString()+"&t="+Date.now(),
+   {
+    credentials:"include",
+    cache:"no-store"
+   }
+  );
+
+  if(!r.ok)return;
+
+  const d=await r.json();
+
+  let messages=[];
+
+  if(Array.isArray(d.messages)){
+   messages=d.messages;
+  }
+  else if(Array.isArray(d.conversations)&&d.conversations.length){
+   messages=d.conversations[0].messages||[];
+  }
+  else if(d.chat&&Array.isArray(d.chat.messages)){
+   messages=d.chat.messages;
+  }
+
+  renderChat(messages);
+
+ }catch(e){}
+
 }
-function useQuick(t){document.getElementById("supportText").value=t;document.getElementById("supportText").focus();}
-document.getElementById("supportFile").addEventListener("change",function(){const f=this.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{proofData=rd.result;const p=document.getElementById("supportPreview");p.src=rd.result;p.style.display="block";};rd.readAsDataURL(f);});
+
+function useQuick(message){
+
+ const input=document.getElementById("supportText");
+
+ input.value=message;
+ input.focus();
+
+}
+
+document.getElementById("supportFile").addEventListener("change",function(){
+
+ const file=this.files[0];
+
+ if(!file)return;
+
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  showStatus("Please select a JPG, PNG or WebP image.",false);
+  this.value="";
+  return;
+ }
+
+ if(file.size>5*1024*1024){
+  showStatus("Image is too large. Please select an image under 5MB.",false);
+  this.value="";
+  return;
+ }
+
+ const image=new Image();
+ const url=URL.createObjectURL(file);
+
+ image.onload=()=>{
+
+  const canvas=document.createElement("canvas");
+
+  const max=1000;
+
+  let width=image.width;
+  let height=image.height;
+
+  if(width>max){
+   height=height*max/width;
+   width=max;
+  }
+
+  canvas.width=width;
+  canvas.height=height;
+
+  canvas.getContext("2d").drawImage(
+   image,0,0,width,height
+  );
+
+  proofData=canvas.toDataURL("image/jpeg",0.75);
+
+  const preview=document.getElementById("supportPreview");
+
+  preview.src=proofData;
+  preview.style.display="block";
+
+  URL.revokeObjectURL(url);
+
+ };
+
+ image.onerror=()=>{
+  URL.revokeObjectURL(url);
+  showStatus("Unable to read this image. Please try another.",false);
+  this.value="";
+ };
+
+ image.src=url;
+
+});
+
 async function sendSupportMessage(){
-  const txt=document.getElementById("supportText");
-  const text=(txt.value||"").trim();
-  const hash=(document.getElementById("usdtTxHash2").value||"").trim();
-  const topic=document.getElementById("supportTopic").value||"General Support";
-  if(!text && !proofData){showStatus("Please type a message or attach your proof of payment.",false);return;}
-  let fullText=text||"Proof of payment attached.";
-  if(hash) fullText+=" | Transaction Hash: "+hash;
-  const ms=getLocalMessages();
-  ms.push({from:"user",text:fullText,image:proofData||"",time:new Date().toLocaleString(),topic,username:currentUser?.username||"",email:currentUser?.email||""});
-  saveLocalMessages(ms);renderChat(ms);
-  txt.value="";proofData="";document.getElementById("supportFile").value="";document.getElementById("supportPreview").style.display="none";
-  // Try send to server for Admin to see
-  try{
-    const r=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({topic,username:currentUser?.username||"",email:currentUser?.email||"",user_id:currentUser?.id,tx_hash:hash,messages:ms})});
-    if(r.ok) showStatus("✅ Sent. Admin go see your proof and reply here.",true);
-    else showStatus("✅ Sent and saved. Admin go reply here — please check back.",true);
-  }catch(e){showStatus("✅ Sent and saved. Admin go reply here — please check back.",true);}
-  setTimeout(()=>loadMessages(true),1500);
+
+ if(sending)return;
+
+ const input=document.getElementById("supportText");
+
+ const message=(input.value||"").trim();
+
+ const hash=(
+  document.getElementById("usdtTxHash2").value||""
+ ).trim();
+
+ const topic=(
+  document.getElementById("supportTopic").value||"General Support"
+ ).trim();
+
+ if(!message&&!proofData){
+  showStatus("Please enter a message or attach your payment proof.",false);
+  return;
+ }
+
+ if(!currentUser?.username&&!currentUser?.email){
+  showStatus("Your login session could not be verified. Please log in again.",false);
+  return;
+ }
+
+ sending=true;
+
+ const button=document.getElementById("sendBtn");
+
+ button.disabled=true;
+ button.textContent="Sending...";
+
+ let fullText=message||"Proof of payment attached.";
+
+ if(hash){
+  fullText+=" | Transaction Hash: "+hash;
+ }
+
+ try{
+
+  const response=await fetch("/api/support",{
+
+   method:"POST",
+
+   headers:{
+    "Content-Type":"application/json"
+   },
+
+   credentials:"include",
+
+   body:JSON.stringify({
+
+    topic,
+
+    username:currentUser.username||"",
+
+    email:currentUser.email||"",
+
+    user_id:currentUser.id,
+
+    tx_hash:hash,
+
+    text:fullText,
+
+    message:fullText,
+
+    image:proofData||""
+
+   })
+
+  });
+
+  const data=await response.json().catch(()=>({}));
+
+  if(!response.ok){
+   throw new Error(data.message||"Unable to send your message.");
+  }
+
+  showStatus(
+   "Your message has been submitted successfully. The support team can now review your request.",
+   true
+  );
+
+  input.value="";
+  proofData="";
+
+  document.getElementById("supportFile").value="";
+  document.getElementById("supportPreview").style.display="none";
+  document.getElementById("usdtTxHash2").value="";
+
+  await loadMessages();
+
+ }catch(error){
+
+  showStatus(
+   error.message||"Something went wrong. Please try again.",
+   false
+  );
+
+ }finally{
+
+  sending=false;
+  button.disabled=false;
+  button.innerHTML='Send <span class="send-icon">➤</span>';
+
+ }
+
 }
+
 document.addEventListener("DOMContentLoaded",loadUser);
+
+window.addEventListener("beforeunload",()=>{
+ if(pollTimer)clearInterval(pollTimer);
+});
+
 </script>
+
 </body>
 </html>
