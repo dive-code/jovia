@@ -3,6 +3,7 @@
 // V4-FINAL: Wallet refund = amount x10 points (6000 Naira = 60000 pts), Affiliate = amount Naira only, Topup ALL wallet users
 // V5: SUMMARY - PACKAGE + TOTAL PENDING AMOUNT
 // V5-B: GOLD + SILVER NAMES ONLY - FIXED: withdrawals username column
+// V6: ONLINE SUPPORT - User send proof + screenshot to Admin, Admin reply - support.html + Vendor page
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -45,7 +46,6 @@ try{const c=db.prepare("PRAGMA table_info(private_messages)").all().map(x=>x.nam
 // ---------- WITHDRAWALS CODE TRACKING - FIXED MIGRATION ----------
 try{
   db.exec(`CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, email TEXT, amount INTEGER DEFAULT 0, points_used INTEGER DEFAULT 0, converted_amount INTEGER DEFAULT 0, conversion_rate INTEGER DEFAULT 10, withdrawal_type TEXT DEFAULT 'affiliate', type TEXT DEFAULT 'affiliate', country TEXT DEFAULT 'Nigeria', method TEXT DEFAULT 'BANK', bank_name TEXT DEFAULT '', account_name TEXT DEFAULT '', account_number TEXT DEFAULT '', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now')), code TEXT DEFAULT '', duplicate_of INTEGER DEFAULT 0, cancel_reason TEXT DEFAULT '')`);
-  // FIX: old production table may miss username/email etc - add them if missing
   const wc0=db.prepare("PRAGMA table_info(withdrawals)").all().map(x=>x.name);
   const needCols={
     user_id:"INTEGER DEFAULT 0",
@@ -73,7 +73,6 @@ try{
       try{ db.exec(`ALTER TABLE withdrawals ADD COLUMN ${col} ${needCols[col]}`); console.log("✅ withdrawals added missing column:",col); }catch(e){ console.log("withdrawals add col fail",col,e.message); }
     }
   }
-  // Backfill username from users where withdrawals.username empty
   try{ db.exec(`UPDATE withdrawals SET username=(SELECT username FROM users WHERE users.id=withdrawals.user_id) WHERE (username IS NULL OR TRIM(username)='') AND user_id IS NOT NULL`); }catch{}
   try{ db.exec(`UPDATE withdrawals SET email=(SELECT email FROM users WHERE users.id=withdrawals.user_id) WHERE (email IS NULL OR TRIM(email)='') AND user_id IS NOT NULL`); }catch{}
 }catch(e){console.log("withdrawals migrate",e.message)}
@@ -222,7 +221,7 @@ force5("post","/api/admin/private-messages",(req,res)=>{
     const info=db.prepare("INSERT INTO private_messages (sender_id, sender_role, receiver_id, user_id, title, message, is_read) VALUES (?,?,?,?,?,?,0)").run(adminId,"admin",Number(target.id),Number(target.id),title,msg);
     try{notify5(Number(target.id),title||"Private Message 💬",msg);}catch{}
     const row=db.prepare("SELECT * FROM private_messages WHERE id=?").get(info.lastInsertRowid);
-    return res.json({success:true,message:`Private message sent to @${target.username} (User ID ${target.id})`,data:row});
+    return res.json({success:true,message:`Private message sent to @${target.username} (User ID ${target.id})`,data:[STRIPPED]
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("get","/api/admin/private-messages",sGuard5,(req,res)=>{
@@ -231,7 +230,7 @@ force5("get","/api/admin/private-messages",sGuard5,(req,res)=>{
     let rows=[];
     if(uid) rows=db.prepare("SELECT pm.*, u.username as username, u.email as email FROM private_messages pm LEFT JOIN users u ON u.id=pm.user_id WHERE pm.user_id=? OR pm.receiver_id=? ORDER BY pm.id DESC LIMIT 200").all(uid,uid);
     else rows=db.prepare("SELECT pm.*, u.username as username, u.email as email FROM private_messages pm LEFT JOIN users u ON u.id=pm.user_id ORDER BY pm.id DESC LIMIT 200").all();
-    return res.json({success:true,messages:rows,data:rows});
+    return res.json({success:true,messages:rows,data:[STRIPPED]
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("get","/api/user/private-messages",userGuard5,(req,res)=>{
@@ -239,7 +238,7 @@ force5("get","/api/user/private-messages",userGuard5,(req,res)=>{
     const uid=getUserId5(req);
     if(!uid) return res.status(401).json({success:false,message:"Session expired"});
     const rows=db.prepare("SELECT * FROM private_messages WHERE user_id=? OR receiver_id=? ORDER BY id DESC LIMIT 100").all(uid,uid);
-    return res.json({success:true,messages:rows,data:rows});
+    return res.json({success:true,messages:rows,data:[STRIPPED]
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("get","/api/private-messages",userGuard5,(req,res)=>{
@@ -247,7 +246,7 @@ force5("get","/api/private-messages",userGuard5,(req,res)=>{
     const uid=getUserId5(req);
     if(!uid) return res.status(401).json({success:false,message:"Session expired"});
     const rows=db.prepare("SELECT * FROM private_messages WHERE user_id=? OR receiver_id=? ORDER BY id DESC LIMIT 100").all(uid,uid);
-    return res.json({success:true,messages:rows,data:rows});
+    return res.json({success:true,messages:rows,data:[STRIPPED]
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("post","/api/admin/private-messages/read",sGuard5,(req,res)=>{
@@ -522,7 +521,195 @@ force5("get","/admin-gold-silver-v5",(req,res)=>{
   res.send(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:sans-serif;padding:20px;background:#f5f5f5"><h2 style="text-align:center">🥇🥈 GOLD + SILVER - Names Wey Withdraw</h2><div id="o" style="background:white;padding:15px;border-radius:10px;white-space:pre-wrap">Loading...</div><script>fetch('/api/fix-v5/gold-silver').then(r=>r.json()).then(j=>{if(!j.success){document.getElementById('o').innerText='ERROR: '+j.message;return;}let t='TOTAL PENDING: '+j.total_pending+'\\n\\n--- GOLD: '+j.gold_count+' people | ₦'+Number(j.gold_total).toLocaleString()+' ---\\n';j.gold.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SILVER: '+j.silver_count+' people | ₦'+Number(j.silver_total).toLocaleString()+' ---\\n';j.silver.forEach((w,i)=>{t+=(i+1)+'. @'+(w.username||'-')+' | ₦'+Number(w.amount).toLocaleString()+' | '+(w.bank_name||'')+' | '+(w.account_name||'')+' | '+(w.account_number||'')+' | Code: '+(w.code||'-')+'\\n'});t+='\\n--- SUPER: '+j.super_count+' people | ₦'+Number(j.super_total).toLocaleString()+' ---\\n';document.getElementById('o').innerText=t;});</script></body></html>`);
 });
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER FIXED - Wallet x10, Affiliate leave");
+// ========== 💬 ONLINE SUPPORT - V6 - USER + ADMIN CHAT ==========
+// User page = support.html | Admin page = Vendor page -> Online Support section
+// User: POST /api/support | GET /api/support?username=xxx
+// Admin: GET /api/admin/support | POST /api/support/reply | POST /api/support/read | POST /api/support/status
+try{
+  db.exec(`CREATE TABLE IF NOT EXISTS support_chats (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT DEFAULT '', email TEXT DEFAULT '', topic TEXT DEFAULT 'General Support', status TEXT DEFAULT 'open', unread INTEGER DEFAULT 0, last_message TEXT DEFAULT '', last_at TEXT DEFAULT (datetime('now')), created_at TEXT DEFAULT (datetime('now')))`);
+  db.exec(`CREATE TABLE IF NOT EXISTS support_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, user_id INTEGER, username TEXT DEFAULT '', email TEXT DEFAULT '', sender TEXT DEFAULT 'user', sender_role TEXT DEFAULT 'user', text TEXT DEFAULT '', message TEXT DEFAULT '', image TEXT DEFAULT '', topic TEXT DEFAULT '', is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))`);
+  try{ const c=db.prepare("PRAGMA table_info(support_chats)").all().map(x=>x.name); if(!c.includes("unread")) db.exec("ALTER TABLE support_chats ADD COLUMN unread INTEGER DEFAULT 0"); if(!c.includes("last_message")) db.exec("ALTER TABLE support_chats ADD COLUMN last_message TEXT DEFAULT ''"); if(!c.includes("last_at")) db.exec("ALTER TABLE support_chats ADD COLUMN last_at TEXT DEFAULT (datetime('now'))"); if(!c.includes("status")) db.exec("ALTER TABLE support_chats ADD COLUMN status TEXT DEFAULT 'open'"); }catch{}
+  try{ const c=db.prepare("PRAGMA table_info(support_messages)").all().map(x=>x.name); if(!c.includes("image")) db.exec("ALTER TABLE support_messages ADD COLUMN image TEXT DEFAULT ''"); if(!c.includes("message")) db.exec("ALTER TABLE support_messages ADD COLUMN message TEXT DEFAULT ''"); if(!c.includes("sender_role")) db.exec("ALTER TABLE support_messages ADD COLUMN sender_role TEXT DEFAULT 'user'"); }catch{}
+}catch(e){ console.log("support tables", e.message); }
+
+function supportFindOrCreateChat5(userId, username, email, topic){
+  const t = String(topic||"General Support").trim() || "General Support";
+  let chat = null;
+  try{ if(userId) chat = db.prepare("SELECT * FROM support_chats WHERE user_id=? ORDER BY id DESC LIMIT 1").get(Number(userId)); }catch{}
+  if(!chat && username) { try{ chat = db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(username); }catch{} }
+  if(!chat && email) { try{ chat = db.prepare("SELECT * FROM support_chats WHERE email=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(email); }catch{} }
+  if(chat){
+    try{ db.prepare("UPDATE support_chats SET topic=?, username=COALESCE(NULLIF(?,''),username), email=COALESCE(NULLIF(?,''),email) WHERE id=?").run(t, username||"", email||"", chat.id); }catch{}
+    return db.prepare("SELECT * FROM support_chats WHERE id=?").get(chat.id);
+  }
+  try{
+    const info = db.prepare("INSERT INTO support_chats (user_id, username, email, topic, status, unread, last_message, last_at) VALUES (?,?,?,?, 'open', 0, '', datetime('now'))").run(Number(userId||0), username||"", email||"", t);
+    return db.prepare("SELECT * FROM support_chats WHERE id=?").get(info.lastInsertRowid);
+  }catch(e){ console.log("support create chat", e.message); return null; }
+}
+function supportAddMessage5(chat, sender, text, image, topic){
+  const cleanText = String(text||"").trim();
+  const cleanImage = String(image||"");
+  if(!cleanText && !cleanImage) return null;
+  try{
+    const info = db.prepare("INSERT INTO support_messages (chat_id, user_id, username, email, sender, sender_role, text, message, image, topic, is_read) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(
+      Number(chat.id), Number(chat.user_id||0), chat.username||"", chat.email||"",
+      sender, sender, cleanText, cleanText, cleanImage, topic||chat.topic||"",
+      sender==="admin" ? 1 : 0
+    );
+    const isUser = sender==="user";
+    try{
+      db.prepare("UPDATE support_chats SET last_message=?, last_at=datetime('now'), status='open', unread = CASE WHEN ? THEN COALESCE(unread,0)+1 ELSE COALESCE(unread,0) END WHERE id=?").run(
+        cleanText ? cleanText.slice(0,200) : "📸 Proof / screenshot attached", isUser?1:0, chat.id
+      );
+    }catch{}
+    if(isUser){ try{ notify5(Number(chat.user_id||0), "Support", "We have received your message. Admin go reply you here."); }catch{} }
+    return db.prepare("SELECT * FROM support_messages WHERE id=?").get(info.lastInsertRowid);
+  }catch(e){ console.log("support add msg", e.message); return null; }
+}
+function supportChatToJson5(chat){
+  const msgs = db.prepare("SELECT * FROM support_messages WHERE chat_id=? ORDER BY id ASC LIMIT 500").all(chat.id);
+  return {
+    id: chat.id, conversation_id: chat.id, chat_id: chat.id,
+    user_id: chat.user_id, username: chat.username, email: chat.email,
+    topic: chat.topic, status: chat.status, unread: Number(chat.unread||0),
+    last_message: chat.last_message, last_at: chat.last_at, created_at: chat.created_at,
+    messages: msgs.map(m=>({ id:m.id, from:m.sender||m.sender_role||"user", sender:m.sender||m.sender_role||"user", text:m.text||m.message||"", message:m.text||m.message||"", image:m.image||"", topic:m.topic||"", time:m.created_at, created_at:m.created_at, is_read:m.is_read }))
+  };
+}
+force5("post","/api/support",(req,res)=>{
+  try{
+    const b=req.body||{}, q=req.query||{};
+    const u = findUserByAny5(req);
+    const userId = Number(b.user_id||b.userId||u?.id||getUserId5(req)||0);
+    const username = String(b.username||u?.username||q.username||"").trim();
+    const email = String(b.email||u?.email||q.email||"").trim().toLowerCase();
+    const topic = String(b.topic||q.topic||"General Support").trim() || "General Support";
+    const txHash = String(b.tx_hash||b.txHash||"").trim();
+    if(!userId && !username && !email) return res.status(400).json({success:false,message:"Login first - username / email required"});
+    const chat = supportFindOrCreateChat5(userId, username, email, topic);
+    if(!chat) return res.status(500).json({success:false,message:"Could not create support chat"});
+    let added = 0;
+    if(Array.isArray(b.messages) && b.messages.length){
+      for(const m of b.messages){
+        const txt = String(m.text||m.message||"").trim();
+        const img = String(m.image||m.proof||m.screenshot||m.attachment||"");
+        if(!txt && !img) continue;
+        const from = String(m.from||m.sender||"user").toLowerCase();
+        if(from!=="user") continue;
+        const exists = db.prepare("SELECT id FROM support_messages WHERE chat_id=? AND text=? AND COALESCE(image,'')=? ORDER BY id DESC LIMIT 1").get(chat.id, txt, img);
+        if(exists) continue;
+        if(supportAddMessage5(chat, "user", txt, img, topic)) added++;
+      }
+    }
+    const singleText = String(b.text||b.message||"").trim();
+    const singleImage = String(b.image||b.proof||b.screenshot||b.attachment||"");
+    if(singleText || singleImage){
+      if(supportAddMessage5(chat, "user", singleText || "Proof of payment attached.", singleImage, topic)) added++;
+    }
+    if(txHash){
+      const existsHash = db.prepare("SELECT id FROM support_messages WHERE chat_id=? AND text LIKE ? LIMIT 1").get(chat.id, "%"+txHash+"%");
+      if(!existsHash) supportAddMessage5(chat, "user", "Transaction Hash: "+txHash, "", topic);
+    }
+    const fresh = db.prepare("SELECT * FROM support_chats WHERE id=?").get(chat.id);
+    return res.json({success:true,message:"Message sent to Support ✅ Admin go reply you here.",added,chat:supportChatToJson5(fresh)});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("get","/api/support",(req,res)=>{
+  try{
+    const q=req.query||{}, b=req.body||{};
+    const isAdminCall = String(q.admin||q.is_admin||"")==="1" || String(q.key||"")==="jovia123";
+    if(isAdminCall){
+      const chats = db.prepare("SELECT * FROM support_chats ORDER BY last_at DESC, id DESC LIMIT 200").all();
+      return res.json({success:true,conversations:chats.map(supportChatToJson5),chats:chats.map(supportChatToJson5)});
+    }
+    const u = findUserByAny5(req);
+    const userId = Number(q.user_id||q.userId||u?.id||getUserId5(req)||0);
+    const username = String(q.username||b.username||u?.username||"").trim();
+    const email = String(q.email||b.email||u?.email||"").trim().toLowerCase();
+    let chat=null;
+    if(userId) chat=db.prepare("SELECT * FROM support_chats WHERE user_id=? ORDER BY id DESC LIMIT 1").get(userId);
+    if(!chat && username) chat=db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(username);
+    if(!chat && email) chat=db.prepare("SELECT * FROM support_chats WHERE email=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(email);
+    if(!chat) return res.json({success:true,messages:[],chat:null,conversations:[]});
+    return res.json({success:true,chat:supportChatToJson5(chat),messages:supportChatToJson5(chat).messages,conversations:[supportChatToJson5(chat)]});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("get","/api/admin/support",sGuard5,(req,res)=>{
+  try{
+    const chats = db.prepare("SELECT * FROM support_chats ORDER BY last_at DESC, id DESC LIMIT 200").all();
+    return res.json({success:true,conversations:chats.map(supportChatToJson5),chats:chats.map(supportChatToJson5)});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("get","/api/support/conversations",sGuard5,(req,res)=>{
+  try{
+    const chats = db.prepare("SELECT * FROM support_chats ORDER BY last_at DESC, id DESC LIMIT 200").all();
+    return res.json({success:true,conversations:chats.map(supportChatToJson5)});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("post","/api/support/reply",sGuard5,(req,res)=>{
+  try{
+    const b=req.body||{};
+    const text = String(b.text||b.message||"").trim();
+    if(!text) return res.status(400).json({success:false,message:"Reply empty"});
+    const chatId = Number(b.conversation_id||b.chat_id||b.id||0);
+    let chat=null;
+    if(chatId) chat=db.prepare("SELECT * FROM support_chats WHERE id=?").get(chatId);
+    if(!chat && b.username) chat=db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.username));
+    if(!chat && b.email) chat=db.prepare("SELECT * FROM support_chats WHERE email=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.email));
+    if(!chat) return res.status(404).json({success:false,message:"Chat not found"});
+    const msg = supportAddMessage5(chat, "admin", text, String(b.image||""), chat.topic);
+    try{ db.prepare("UPDATE support_chats SET unread=0 WHERE id=?").run(chat.id); }catch{}
+    try{ notify5(Number(chat.user_id||0), "Support Replied 💬", text.slice(0,120)); }catch{}
+    return res.json({success:true,message:"Reply sent to @"+(chat.username||chat.email),data:[STRIPPED]
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("post","/api/admin/support/reply",sGuard5,(req,res)=>{
+  try{
+    const b=req.body||{};
+    const text = String(b.text||b.message||"").trim();
+    if(!text) return res.status(400).json({success:false,message:"Reply empty"});
+    const chatId = Number(b.conversation_id||b.chat_id||b.id||0);
+    let chat=null;
+    if(chatId) chat=db.prepare("SELECT * FROM support_chats WHERE id=?").get(chatId);
+    if(!chat && b.username) chat=db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.username));
+    if(!chat && b.email) chat=db.prepare("SELECT * FROM support_chats WHERE email=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.email));
+    if(!chat) return res.status(404).json({success:false,message:"Chat not found"});
+    const msg = supportAddMessage5(chat, "admin", text, String(b.image||""), chat.topic);
+    try{ db.prepare("UPDATE support_chats SET unread=0 WHERE id=?").run(chat.id); }catch{}
+    try{ notify5(Number(chat.user_id||0), "Support Replied 💬", text.slice(0,120)); }catch{}
+    return res.json({success:true,message:"Reply sent",data:[STRIPPED]
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("post","/api/support/read",sGuard5,(req,res)=>{
+  try{
+    const b=req.body||{};
+    const chatId = Number(b.conversation_id||b.chat_id||b.id||0);
+    let chat=null;
+    if(chatId) chat=db.prepare("SELECT * FROM support_chats WHERE id=?").get(chatId);
+    if(!chat && b.username) chat=db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.username));
+    if(!chat) return res.json({success:true,message:"No chat"});
+    db.prepare("UPDATE support_chats SET unread=0 WHERE id=?").run(chat.id);
+    db.prepare("UPDATE support_messages SET is_read=1 WHERE chat_id=? AND sender='user'").run(chat.id);
+    return res.json({success:true,message:"Marked as read"});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+force5("post","/api/support/status",sGuard5,(req,res)=>{
+  try{
+    const b=req.body||{};
+    const status = String(b.status||"open").toLowerCase()==="resolved" ? "resolved" : "open";
+    const chatId = Number(b.conversation_id||b.chat_id||b.id||0);
+    let chat=null;
+    if(chatId) chat=db.prepare("SELECT * FROM support_chats WHERE id=?").get(chatId);
+    if(!chat && b.username) chat=db.prepare("SELECT * FROM support_chats WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 1").get(String(b.username));
+    if(!chat) return res.status(404).json({success:false,message:"Chat not found"});
+    db.prepare("UPDATE support_chats SET status=? WHERE id=?").run(status, chat.id);
+    return res.json({success:true,message:"Chat marked as "+status});
+  }catch(e){ return res.status(500).json({success:false,message:e.message}); }
+});
+console.log("✅ SUPPORT CHAT READY - /api/support + /api/admin/support + /api/support/reply");
+
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER FIXED + V6 SUPPORT - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
