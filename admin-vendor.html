@@ -77,10 +77,10 @@ textarea{resize:vertical;min-height:56px}
 </div>
 <div class="container">
 
-  <!-- ===== ONLINE SUPPORT - ADMIN ===== -->
+  <!-- ===== ONLINE SUPPORT - ADMIN - LIVE ONLY, NO DEMO ===== -->
   <div class="card" style="border:2px solid #0f172a">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-      <div><h3>💬 Online Support — Chat With Users</h3><p class="sub">See users chat, their screenshot / proof of payment, and reply them here. User go see your reply inside Withdraw page → Online Support. No Telegram needed.</p></div>
+      <div><h3>💬 Online Support — Chat With Users</h3><p class="sub">See users chat, their screenshot / proof of payment, and reply them here. User go see your reply inside support.html. No Telegram needed.</p></div>
       <span id="supportUnreadBadge" style="background:#dc2626;color:#fff;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:900;white-space:nowrap;display:none">0 New</span>
     </div>
     <div class="stat-grid">
@@ -89,7 +89,7 @@ textarea{resize:vertical;min-height:56px}
       <div class="stat"><span>Open</span><b id="supportOpenStat" style="color:#f59e0b">0</b></div>
       <div class="stat"><span>Resolved</span><b id="supportResolvedStat" style="color:#16a34a">0</b></div>
     </div>
-    <input id="supportSearch" placeholder="🔍 Search chats — username, email, topic, message..." oninput="renderSupportList()">
+    <input id="supportSearch" placeholder="🔍 Search chats — username, topic, message..." oninput="renderSupportList()">
     <div class="filter-row">
       <button class="filter-btn active" id="supportFilterAll" onclick="setSupportFilter('ALL')">All</button>
       <button class="filter-btn" id="supportFilterUnread" onclick="setSupportFilter('UNREAD')">Unread</button>
@@ -271,18 +271,17 @@ let refById={};
 function setMsg(id,t,k){const el=document.getElementById(id);el.textContent=t;el.className='msg show '+(k||'info')}
 function setVendorFilter(f){vendorFilter=f;['All','Approved','Pending','Rejected'].forEach(x=>{const el=document.getElementById('vendorFilter'+x);if(el)el.className='filter-btn'});const map={ALL:'vendorFilterAll',APPROVED:'vendorFilterApproved',PENDING:'vendorFilterPending',REJECTED:'vendorFilterRejected'};document.getElementById(map[f]).className='filter-btn active';renderVendors()}
 
-/* ================= ONLINE SUPPORT - ADMIN =================
-SERVER NEEDED (add this if e never exist):
-GET  /api/support  -> { success:true, conversations:[ { id, username, email, user_id, topic, status:"open"|"resolved", unread, last_message, last_at, messages:[ {from:"user"|"admin", text, image, time} ] } ] }
-POST /api/support  -> { username, email, topic, messages:[...] }  // from user page, save
-POST /api/support/reply -> { username, email, conversation_id, text } // admin reply, save + user go see am on next load
-POST /api/support/read  -> { username, conversation_id } // mark read
-POST /api/support/status -> { username, conversation_id, status:"resolved"|"open" }
-If your server never get am, admin page go show demo chats from localStorage (jovia_support_demo) so you fit test UI.
+/* ================= ONLINE SUPPORT - ADMIN - LIVE ONLY, NO DEMO =================
+SERVER (Server 5 V6):
+GET  /api/admin/support -> { success:true, conversations:[ { id, username, topic, status, unread, last_message, last_at, messages:[ {from:"user"|"admin", text, image, time} ] } ] }
+POST /api/support/reply -> { username, conversation_id, text }
+POST /api/support/read  -> { username, conversation_id }
+POST /api/support/status -> { username, conversation_id, status }
+NO DEMO, NO localStorage fallback. If server never return chats, e go show "No support chats yet".
 ========================================================== */
 let allSupportChats=[], supportFilter='ALL', selectedSupportKey=null, supportSound=true, lastSupportTotalUnread=0, supportPollTimer=null;
-function supportKeyOf(c){ return String(c.conversation_id||c.id||c.username||c.email||'').toLowerCase() || 'chat'; }
-function supportDisplayName(c){ return c.username ? '@'+c.username : (c.email||'User'); }
+function supportKeyOf(c){ return String(c.conversation_id||c.id||c.username||'').toLowerCase() || 'chat'; }
+function supportDisplayName(c){ return c.username ? '@'+c.username : 'User'; }
 function setSupportFilter(f){ supportFilter=f; ['All','Unread','Open','Resolved'].forEach(x=>{ const el=document.getElementById('supportFilter'+x); if(el) el.className='filter-btn'; }); const map={ALL:'supportFilterAll',UNREAD:'supportFilterUnread',OPEN:'supportFilterOpen',RESOLVED:'supportFilterResolved'}; const el=document.getElementById(map[f]); if(el) el.className='filter-btn active'; renderSupportList(); }
 function toggleSupportSound(){ supportSound=!supportSound; document.getElementById('supportSoundLabel').textContent=supportSound?'ON':'OFF'; }
 function playSupportBeep(){ if(!supportSound) return; try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.value=0.08; o.start(); o.stop(ctx.currentTime+0.18); }catch(e){} }
@@ -294,24 +293,11 @@ function normalizeSupportChats(raw){
   if(raw && raw.chat) return [raw.chat];
   return [];
 }
-function getDemoSupportChats(){
-  try{ const d=JSON.parse(localStorage.getItem('jovia_support_demo')||'null'); if(Array.isArray(d) && d.length) return d; }catch(e){}
-  return [
-    { id:'demo-1', username:'testuser', email:'testuser@example.com', topic:'Withdrawal Code - Proof of Payment', status:'open', unread:1, last_at:new Date().toLocaleString(), last_message:'Hello, I have paid ₦12,500 for my withdrawal code. Please verify.', messages:[
-      {from:'user', text:'Hello Support, I have paid ₦12,500 for my withdrawal code to Moniepoint MFB - 5373041282 - Martins Ogheneroro Abanum. Username: testuser. Please verify.', time:new Date().toLocaleString()},
-      {from:'user', text:'Here is my proof of payment screenshot.', image:'https://via.placeholder.com/400x220?text=Proof+Screenshot+Demo', time:new Date().toLocaleString()}
-    ]},
-    { id:'demo-2', username:'usdtuser', email:'usdtuser@example.com', topic:'Withdrawal Code - USDT BEP20 Proof', status:'open', unread:0, last_at:new Date().toLocaleString(), last_message:'I sent 12 USDT BEP20, hash: 0x1234...abcd', messages:[
-      {from:'user', text:'Hello, I sent 12 USDT BEP20 to 0xA4ad186CB0a339e8ffabB4f3C9d62f08c4D4cd90. Hash: 0x1234abcd... Please verify.', time:new Date().toLocaleString()},
-      {from:'admin', text:'Thank you. We are verifying your transaction now.', time:new Date().toLocaleString()}
-    ]}
-  ];
-}
 async function loadSupportChats(silent){
   const listEl=document.getElementById('supportList');
   if(!silent) listEl.innerHTML='<p style="text-align:center;padding:15px">⏳ Loading chats...</p>';
-  let chats=[], usedDemo=false;
-  const urls=['/api/support'+adminQS(),'/api/admin/support'+adminQS(),'/api/support/conversations'+adminQS(),'/api/admin/support/chats'+adminQS()];
+  let chats=[];
+  const urls=['/api/admin/support'+adminQS(),'/api/support?admin=1&t='+Date.now()];
   for(const u of urls){
     try{
       const r=await fetch(u,{headers:getHeaders(),credentials:'include'});
@@ -322,25 +308,21 @@ async function loadSupportChats(silent){
     }catch(e){}
   }
   if(!chats.length){
-    chats=getDemoSupportChats(); usedDemo=true;
-    if(!silent) setMsg('supportMsg','⚠️ Server /api/support never return chats yet — showing DEMO chats so you fit test. Add the endpoint for live chats.','info');
+    if(!silent) setMsg('supportMsg','No support chats yet. If user just sent proof but e no show here, Server 5 V6 never deploy yet — redeploy server on Vercel.','info');
   } else if(!silent) setMsg('supportMsg','✅ Loaded '+chats.length+' support chat(s).','success');
-  // Normalize each chat
   allSupportChats=chats.map((c,i)=>{
     const msgs=Array.isArray(c.messages)?c.messages:[];
     const last=msgs[msgs.length-1];
-    const unread = Number(c.unread ?? c.unread_count ?? (msgs.filter(m=>m.from==='user' && !m.read).length) ?? 0);
+    const unread = Number(c.unread ?? c.unread_count ?? 0);
     return { ...c, id:c.id||c.conversation_id||('chat-'+i), messages:msgs, last_message:c.last_message||last?.text||'', last_at:c.last_at||last?.time||'', status:String(c.status||'open').toLowerCase(), unread };
   });
-  // Unread beep
   const totalUnread=allSupportChats.reduce((s,c)=>s+Number(c.unread||0),0);
   if(totalUnread>lastSupportTotalUnread && lastSupportTotalUnread!==0) playSupportBeep();
   lastSupportTotalUnread=totalUnread;
   updateSupportStats();
   renderSupportList();
-  // Keep selected chat fresh
   if(selectedSupportKey){ const found=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey); if(found) renderSupportMessages(found, true); }
-  if(!supportPollTimer){ supportPollTimer=setInterval(()=>loadSupportChats(true),10000); }
+  if(!supportPollTimer){ supportPollTimer=setInterval(()=>loadSupportChats(true),8000); }
 }
 function updateSupportStats(){
   const total=allSupportChats.length;
@@ -361,7 +343,7 @@ function renderSupportList(){
   if(supportFilter==='UNREAD') rows=rows.filter(c=>Number(c.unread||0)>0);
   if(supportFilter==='OPEN') rows=rows.filter(c=>c.status!=='resolved');
   if(supportFilter==='RESOLVED') rows=rows.filter(c=>c.status==='resolved');
-  if(q) rows=rows.filter(c=>`${c.username||''} ${c.email||''} ${c.topic||''} ${c.last_message||''} ${(c.messages||[]).map(m=>m.text||'').join(' ')}`.toLowerCase().includes(q));
+  if(q) rows=rows.filter(c=>`${c.username||''} ${c.topic||''} ${c.last_message||''} ${(c.messages||[]).map(m=>m.text||'').join(' ')}`.toLowerCase().includes(q));
   if(!rows.length){ el.innerHTML='<p style="text-align:center;color:#94a3b8;padding:20px">No support chats here.</p>'; return; }
   el.innerHTML=rows.map(c=>{
     const key=supportKeyOf(c);
@@ -370,7 +352,7 @@ function renderSupportList(){
       <b>${esc(supportDisplayName(c))} ${Number(c.unread||0)>0?`<span class="unread-dot">${c.unread} new</span>`:''}</b>
       <small>📌 ${esc(c.topic||'General Support')} • ${esc(c.status||'open')}${hasImg?' • 📸 Proof attached':''}</small>
       <small style="color:#0f172a;font-weight:700">${esc(String(c.last_message||'').slice(0,90))}</small>
-      <small>${esc(c.email||'')} • ${esc(c.last_at||'')}</small>
+      <small>${esc(c.last_at||'')}</small>
     </button>`;
   }).join('');
 }
@@ -379,7 +361,7 @@ function openSupportChat(key){
   if(!chat) return;
   selectedSupportKey=key;
   document.getElementById('supportChatTitle').textContent=supportDisplayName(chat)+' — '+ (chat.topic||'Support');
-  document.getElementById('supportChatMeta').textContent=(chat.email||'')+' • Status: '+(chat.status||'open')+' • Last: '+(chat.last_at||'');
+  document.getElementById('supportChatMeta').textContent='Status: '+(chat.status||'open')+' • Last: '+(chat.last_at||'');
   const btn=document.getElementById('supportResolveBtn');
   btn.style.display='block';
   btn.textContent= chat.status==='resolved' ? '↩ Reopen Chat' : '✅ Mark Resolved';
@@ -388,13 +370,14 @@ function openSupportChat(key){
   document.getElementById('supportReplyBox').style.display='block';
   renderSupportList();
   renderSupportMessages(chat);
+  markSupportRead();
 }
 function renderSupportMessages(chat, keepScroll){
   const box=document.getElementById('supportMessages');
   const msgs=chat.messages||[];
   if(!msgs.length){ box.innerHTML='<p style="text-align:center;color:#94a3b8;padding:20px">No messages yet in this chat.</p>'; return; }
   box.innerHTML=msgs.map(m=>{
-    const isAdmin=m.from==='admin'||m.sender==='admin'||m.role==='admin';
+    const isAdmin=String(m.from||m.sender||'').toLowerCase()==='admin';
     const img=m.image||m.proof||m.screenshot||m.attachment||'';
     const imgHtml=img?`<a href="${escAttr(img)}" target="_blank" rel="noopener"><img src="${escAttr(img)}" alt="Proof screenshot" onerror="this.style.display='none'"></a><small style="color:#2563eb">📸 Click image to open full size</small>`:'' ;
     return `<div class="chat-msg ${isAdmin?'admin':'user'}">${esc(m.text||m.message||'')} ${imgHtml}<small>${isAdmin?'Support Team':'User'} • ${esc(m.time||m.created_at||m.date||'')}</small></div>`;
@@ -413,17 +396,12 @@ async function sendAdminReply(){
   renderSupportMessages(chat);
   document.getElementById('supportReplyText').value='';
   updateSupportStats(); renderSupportList();
-  // Save to server - try multiple endpoints
-  const payload={ username:chat.username, email:chat.email, user_id:chat.user_id, conversation_id:chat.id, topic:chat.topic, text, message:text, messages:chat.messages };
-  let ok=false;
-  for(const url of ['/api/support/reply','/api/admin/support/reply','/api/support']){
-    try{ const r=await fetch(url+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify(payload)}); const d=await r.json().catch(()=>({})); if(r.ok && (d.success!==false)){ ok=true; break; } }catch(e){}
+  let ok=false, errMsg='';
+  for(const url of ['/api/support/reply','/api/admin/support/reply']){
+    try{ const r=await fetch(url+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username, conversation_id:chat.id, text, message:text})}); const d=await r.json().catch(()=>({})); if(r.ok && d.success!==false){ ok=true; break; } else errMsg=d.message||''; }catch(e){ errMsg=e.message; }
   }
-  // Demo fallback - save locally so UI still works for test
-  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
-  setMsg('supportMsg', ok ? '✅ Reply sent to '+supportDisplayName(chat) : '⚠️ Reply saved locally (demo). Add POST /api/support/reply on server for live delivery to user.', ok?'success':'info');
-  // Refresh to pull any new user message
-  setTimeout(()=>loadSupportChats(true),1500);
+  setMsg('supportMsg', ok ? '✅ Reply sent to '+supportDisplayName(chat) : '❌ Reply failed — Server 5 V6 never deploy yet. Redeploy server. '+(errMsg||''), ok?'success':'error');
+  setTimeout(()=>loadSupportChats(true),1200);
 }
 async function markSupportRead(){
   const chat=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey);
@@ -431,9 +409,7 @@ async function markSupportRead(){
   chat.unread=0;
   (chat.messages||[]).forEach(m=>m.read=true);
   updateSupportStats(); renderSupportList();
-  try{ await fetch('/api/support/read'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,email:chat.email,conversation_id:chat.id})}); }catch(e){}
-  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
-  setMsg('supportMsg','👁 Marked as read.','info');
+  try{ await fetch('/api/support/read'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,conversation_id:chat.id})}); }catch(e){}
 }
 async function toggleSupportResolved(){
   const chat=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey);
@@ -441,8 +417,7 @@ async function toggleSupportResolved(){
   const next= chat.status==='resolved' ? 'open' : 'resolved';
   chat.status=next;
   updateSupportStats(); renderSupportList(); openSupportChat(supportKeyOf(chat));
-  try{ await fetch('/api/support/status'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,email:chat.email,conversation_id:chat.id,status:next})}); }catch(e){}
-  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
+  try{ await fetch('/api/support/status'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,conversation_id:chat.id,status:next})}); }catch(e){}
   setMsg('supportMsg','✅ Chat marked as '+next+'.','success');
 }
 /* ================= END SUPPORT ================= */
