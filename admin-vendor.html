@@ -17,7 +17,8 @@ body{background:var(--bg);color:var(--text);padding:12px;padding-bottom:40px}
 .card h3{font-size:15px;margin-bottom:6px}
 .card p.sub{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.6}
 label.lbl{font-size:11px;font-weight:800;color:#334155;display:block;margin:10px 0 6px}
-input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;margin-bottom:10px;outline:none;font-weight:600;font-size:14px}
+input,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;margin-bottom:10px;outline:none;font-weight:600;font-size:14px}
+textarea{resize:vertical;min-height:56px}
 .btn{width:100%;padding:13px;border:none;border-radius:11px;font-weight:800;cursor:pointer;font-size:13px}
 .btn-gold{background:linear-gradient(135deg,#ff9a00,#ffc400);color:#000}
 .btn-black{background:var(--navy);color:#22c55e}
@@ -44,6 +45,29 @@ input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:
 .hist-item{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#fff}
 .upline-line{font-size:12px;font-weight:800;color:#0f172a;background:#dcfce7;border:1px solid #bbf7d0;padding:8px 10px;border-radius:10px;margin-top:6px}
 .debug-box{background:#0f172a;color:#22c55e;font-size:11px;padding:12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin-top:10px}
+/* ===== SUPPORT CHAT ===== */
+.support-layout{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:620px){.support-layout{grid-template-columns:230px 1fr}}
+.support-list{max-height:520px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.support-user{border:1.5px solid var(--line);border-radius:12px;padding:11px;cursor:pointer;background:#fff;text-align:left;width:100%}
+.support-user.active{border-color:#0f172a;background:#f8fafc;box-shadow:0 0 0 2px rgba(15,23,42,.08)}
+.support-user.unread{border-color:#f59e0b;background:#fffbeb}
+.support-user b{font-size:12px;display:block;word-break:break-all}
+.support-user small{font-size:10px;color:var(--muted);display:block;margin-top:3px;line-height:1.5;word-break:break-word}
+.unread-dot{display:inline-block;background:#dc2626;color:#fff;font-size:9px;font-weight:900;padding:2px 7px;border-radius:20px;margin-left:6px}
+.support-chat-box{border:1.5px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;background:#f8fafc;min-height:420px}
+.support-chat-head{padding:12px 13px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.support-chat-head b{font-size:13px}
+.support-chat-head small{font-size:10px;color:var(--muted);display:block;margin-top:3px;line-height:1.5}
+.support-messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:360px}
+.chat-msg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:12px;line-height:1.6;word-break:break-word;overflow-wrap:anywhere}
+.chat-msg.user{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.chat-msg.admin{align-self:flex-end;background:#0f172a;color:#fff;border-bottom-right-radius:4px}
+.chat-msg small{display:block;margin-top:6px;opacity:.7;font-size:9px}
+.chat-msg img{width:100%;max-width:280px;border-radius:10px;margin-top:8px;display:block;cursor:zoom-in}
+.support-reply{padding:10px;background:#fff;border-top:1px solid var(--line)}
+.quick-replies{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.quick-replies button{border:1px solid var(--line);background:#f8fafc;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -52,6 +76,57 @@ input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:
   <button class="back" onclick="window.location.href='jovia-codes.html'">← Back to Admin</button>
 </div>
 <div class="container">
+
+  <!-- ===== ONLINE SUPPORT - ADMIN ===== -->
+  <div class="card" style="border:2px solid #0f172a">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><h3>💬 Online Support — Chat With Users</h3><p class="sub">See users chat, their screenshot / proof of payment, and reply them here. User go see your reply inside Withdraw page → Online Support. No Telegram needed.</p></div>
+      <span id="supportUnreadBadge" style="background:#dc2626;color:#fff;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:900;white-space:nowrap;display:none">0 New</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><span>Total Chats</span><b id="supportTotalStat">0</b></div>
+      <div class="stat"><span>Unread</span><b id="supportUnreadStat" style="color:#dc2626">0</b></div>
+      <div class="stat"><span>Open</span><b id="supportOpenStat" style="color:#f59e0b">0</b></div>
+      <div class="stat"><span>Resolved</span><b id="supportResolvedStat" style="color:#16a34a">0</b></div>
+    </div>
+    <input id="supportSearch" placeholder="🔍 Search chats — username, email, topic, message..." oninput="renderSupportList()">
+    <div class="filter-row">
+      <button class="filter-btn active" id="supportFilterAll" onclick="setSupportFilter('ALL')">All</button>
+      <button class="filter-btn" id="supportFilterUnread" onclick="setSupportFilter('UNREAD')">Unread</button>
+      <button class="filter-btn" id="supportFilterOpen" onclick="setSupportFilter('OPEN')">Open</button>
+      <button class="filter-btn" id="supportFilterResolved" onclick="setSupportFilter('RESOLVED')">Resolved</button>
+    </div>
+    <div class="grid2">
+      <button class="btn btn-black" onclick="loadSupportChats(false)">🔄 Refresh Chats</button>
+      <button class="btn btn-light" onclick="toggleSupportSound()">🔔 Sound: <span id="supportSoundLabel">ON</span></button>
+    </div>
+    <div id="supportMsg" class="msg"></div>
+    <div class="support-layout" style="margin-top:12px">
+      <div>
+        <label class="lbl" style="margin-top:0">Conversations</label>
+        <div id="supportList" class="support-list"><p style="text-align:center;color:#94a3b8;padding:14px">Loading chats...</p></div>
+      </div>
+      <div class="support-chat-box">
+        <div class="support-chat-head">
+          <div><b id="supportChatTitle">Select a chat</b><small id="supportChatMeta">Click any user on the left to view their messages and proof.</small></div>
+          <button id="supportResolveBtn" class="btn btn-green" style="width:auto;padding:9px 12px;font-size:11px;display:none" onclick="toggleSupportResolved()">✅ Mark Resolved</button>
+        </div>
+        <div id="supportMessages" class="support-messages"><p style="text-align:center;color:#94a3b8;padding:20px">No chat selected.<br>New user messages go appear here.</p></div>
+        <div class="support-reply" id="supportReplyBox" style="display:none">
+          <div class="quick-replies">
+            <button type="button" onclick="useQuickReply('Hello, we have received your proof. We are verifying it now. Please wait a moment.')">⏳ Verifying</button>
+            <button type="button" onclick="useQuickReply('Thank you. Your payment has been confirmed. Your withdrawal code has been sent to your notifications.')">✅ Payment Confirmed</button>
+            <button type="button" onclick="useQuickReply('Hello, please send a clearer screenshot of your proof showing the amount, date and account name.')">📸 Clear Proof Please</button>
+            <button type="button" onclick="useQuickReply('Hello, please confirm the network you used. For USDT, use only BEP20 network.')">🌐 Confirm Network</button>
+          </div>
+          <textarea id="supportReplyText" placeholder="Type your reply to this user..."></textarea>
+          <div class="grid2"><button class="btn btn-green" onclick="sendAdminReply()">📤 Send Reply</button><button class="btn btn-light" onclick="markSupportRead()">👁 Mark as Read</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:10px">Tip: Click any proof image to open am full size. For USDT, always ask for Transaction Hash + screenshot before you send code.</p>
+  </div>
+
   <div class="card">
     <h3>🏪 Vendor Control</h3>
     <p class="sub">1. Make Vendor → 2. Approve → 3. Fund. Activation: <b>SILVER ₦9,000 • GOLD ₦15,000 • SUPER ₦21,000</b></p>
@@ -196,27 +271,199 @@ let refById={};
 function setMsg(id,t,k){const el=document.getElementById(id);el.textContent=t;el.className='msg show '+(k||'info')}
 function setVendorFilter(f){vendorFilter=f;['All','Approved','Pending','Rejected'].forEach(x=>{const el=document.getElementById('vendorFilter'+x);if(el)el.className='filter-btn'});const map={ALL:'vendorFilterAll',APPROVED:'vendorFilterApproved',PENDING:'vendorFilterPending',REJECTED:'vendorFilterRejected'};document.getElementById(map[f]).className='filter-btn active';renderVendors()}
 
+/* ================= ONLINE SUPPORT - ADMIN =================
+SERVER NEEDED (add this if e never exist):
+GET  /api/support  -> { success:true, conversations:[ { id, username, email, user_id, topic, status:"open"|"resolved", unread, last_message, last_at, messages:[ {from:"user"|"admin", text, image, time} ] } ] }
+POST /api/support  -> { username, email, topic, messages:[...] }  // from user page, save
+POST /api/support/reply -> { username, email, conversation_id, text } // admin reply, save + user go see am on next load
+POST /api/support/read  -> { username, conversation_id } // mark read
+POST /api/support/status -> { username, conversation_id, status:"resolved"|"open" }
+If your server never get am, admin page go show demo chats from localStorage (jovia_support_demo) so you fit test UI.
+========================================================== */
+let allSupportChats=[], supportFilter='ALL', selectedSupportKey=null, supportSound=true, lastSupportTotalUnread=0, supportPollTimer=null;
+function supportKeyOf(c){ return String(c.conversation_id||c.id||c.username||c.email||'').toLowerCase() || 'chat'; }
+function supportDisplayName(c){ return c.username ? '@'+c.username : (c.email||'User'); }
+function setSupportFilter(f){ supportFilter=f; ['All','Unread','Open','Resolved'].forEach(x=>{ const el=document.getElementById('supportFilter'+x); if(el) el.className='filter-btn'; }); const map={ALL:'supportFilterAll',UNREAD:'supportFilterUnread',OPEN:'supportFilterOpen',RESOLVED:'supportFilterResolved'}; const el=document.getElementById(map[f]); if(el) el.className='filter-btn active'; renderSupportList(); }
+function toggleSupportSound(){ supportSound=!supportSound; document.getElementById('supportSoundLabel').textContent=supportSound?'ON':'OFF'; }
+function playSupportBeep(){ if(!supportSound) return; try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.value=0.08; o.start(); o.stop(ctx.currentTime+0.18); }catch(e){} }
+function normalizeSupportChats(raw){
+  if(Array.isArray(raw)) return raw;
+  if(raw && Array.isArray(raw.conversations)) return raw.conversations;
+  if(raw && Array.isArray(raw.chats)) return raw.chats;
+  if(raw && Array.isArray(raw.data)) return raw.data;
+  if(raw && raw.chat) return [raw.chat];
+  return [];
+}
+function getDemoSupportChats(){
+  try{ const d=JSON.parse(localStorage.getItem('jovia_support_demo')||'null'); if(Array.isArray(d) && d.length) return d; }catch(e){}
+  return [
+    { id:'demo-1', username:'testuser', email:'testuser@example.com', topic:'Withdrawal Code - Proof of Payment', status:'open', unread:1, last_at:new Date().toLocaleString(), last_message:'Hello, I have paid ₦12,500 for my withdrawal code. Please verify.', messages:[
+      {from:'user', text:'Hello Support, I have paid ₦12,500 for my withdrawal code to Moniepoint MFB - 5373041282 - Martins Ogheneroro Abanum. Username: testuser. Please verify.', time:new Date().toLocaleString()},
+      {from:'user', text:'Here is my proof of payment screenshot.', image:'https://via.placeholder.com/400x220?text=Proof+Screenshot+Demo', time:new Date().toLocaleString()}
+    ]},
+    { id:'demo-2', username:'usdtuser', email:'usdtuser@example.com', topic:'Withdrawal Code - USDT BEP20 Proof', status:'open', unread:0, last_at:new Date().toLocaleString(), last_message:'I sent 12 USDT BEP20, hash: 0x1234...abcd', messages:[
+      {from:'user', text:'Hello, I sent 12 USDT BEP20 to 0xA4ad186CB0a339e8ffabB4f3C9d62f08c4D4cd90. Hash: 0x1234abcd... Please verify.', time:new Date().toLocaleString()},
+      {from:'admin', text:'Thank you. We are verifying your transaction now.', time:new Date().toLocaleString()}
+    ]}
+  ];
+}
+async function loadSupportChats(silent){
+  const listEl=document.getElementById('supportList');
+  if(!silent) listEl.innerHTML='<p style="text-align:center;padding:15px">⏳ Loading chats...</p>';
+  let chats=[], usedDemo=false;
+  const urls=['/api/support'+adminQS(),'/api/admin/support'+adminQS(),'/api/support/conversations'+adminQS(),'/api/admin/support/chats'+adminQS()];
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{headers:getHeaders(),credentials:'include'});
+      const d=await r.json().catch(()=>null);
+      const arr=normalizeSupportChats(d);
+      if(r.ok && arr.length){ chats=arr; break; }
+      if(r.ok && d && d.success===true){ chats=arr; break; }
+    }catch(e){}
+  }
+  if(!chats.length){
+    chats=getDemoSupportChats(); usedDemo=true;
+    if(!silent) setMsg('supportMsg','⚠️ Server /api/support never return chats yet — showing DEMO chats so you fit test. Add the endpoint for live chats.','info');
+  } else if(!silent) setMsg('supportMsg','✅ Loaded '+chats.length+' support chat(s).','success');
+  // Normalize each chat
+  allSupportChats=chats.map((c,i)=>{
+    const msgs=Array.isArray(c.messages)?c.messages:[];
+    const last=msgs[msgs.length-1];
+    const unread = Number(c.unread ?? c.unread_count ?? (msgs.filter(m=>m.from==='user' && !m.read).length) ?? 0);
+    return { ...c, id:c.id||c.conversation_id||('chat-'+i), messages:msgs, last_message:c.last_message||last?.text||'', last_at:c.last_at||last?.time||'', status:String(c.status||'open').toLowerCase(), unread };
+  });
+  // Unread beep
+  const totalUnread=allSupportChats.reduce((s,c)=>s+Number(c.unread||0),0);
+  if(totalUnread>lastSupportTotalUnread && lastSupportTotalUnread!==0) playSupportBeep();
+  lastSupportTotalUnread=totalUnread;
+  updateSupportStats();
+  renderSupportList();
+  // Keep selected chat fresh
+  if(selectedSupportKey){ const found=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey); if(found) renderSupportMessages(found, true); }
+  if(!supportPollTimer){ supportPollTimer=setInterval(()=>loadSupportChats(true),10000); }
+}
+function updateSupportStats(){
+  const total=allSupportChats.length;
+  const unread=allSupportChats.reduce((s,c)=>s+Number(c.unread||0),0);
+  const open=allSupportChats.filter(c=>c.status!=='resolved').length;
+  const resolved=total-open;
+  document.getElementById('supportTotalStat').textContent=total;
+  document.getElementById('supportUnreadStat').textContent=unread;
+  document.getElementById('supportOpenStat').textContent=open;
+  document.getElementById('supportResolvedStat').textContent=resolved;
+  const badge=document.getElementById('supportUnreadBadge');
+  if(unread>0){ badge.style.display='block'; badge.textContent=unread+' New'; } else badge.style.display='none';
+}
+function renderSupportList(){
+  const el=document.getElementById('supportList');
+  const q=(document.getElementById('supportSearch').value||'').toLowerCase().trim();
+  let rows=[...allSupportChats];
+  if(supportFilter==='UNREAD') rows=rows.filter(c=>Number(c.unread||0)>0);
+  if(supportFilter==='OPEN') rows=rows.filter(c=>c.status!=='resolved');
+  if(supportFilter==='RESOLVED') rows=rows.filter(c=>c.status==='resolved');
+  if(q) rows=rows.filter(c=>`${c.username||''} ${c.email||''} ${c.topic||''} ${c.last_message||''} ${(c.messages||[]).map(m=>m.text||'').join(' ')}`.toLowerCase().includes(q));
+  if(!rows.length){ el.innerHTML='<p style="text-align:center;color:#94a3b8;padding:20px">No support chats here.</p>'; return; }
+  el.innerHTML=rows.map(c=>{
+    const key=supportKeyOf(c);
+    const hasImg=(c.messages||[]).some(m=>m.image);
+    return `<button class="support-user ${selectedSupportKey===key?'active':''} ${Number(c.unread||0)>0?'unread':''}" onclick="openSupportChat('${escAttr(key)}')">
+      <b>${esc(supportDisplayName(c))} ${Number(c.unread||0)>0?`<span class="unread-dot">${c.unread} new</span>`:''}</b>
+      <small>📌 ${esc(c.topic||'General Support')} • ${esc(c.status||'open')}${hasImg?' • 📸 Proof attached':''}</small>
+      <small style="color:#0f172a;font-weight:700">${esc(String(c.last_message||'').slice(0,90))}</small>
+      <small>${esc(c.email||'')} • ${esc(c.last_at||'')}</small>
+    </button>`;
+  }).join('');
+}
+function openSupportChat(key){
+  const chat=allSupportChats.find(c=>supportKeyOf(c)===key);
+  if(!chat) return;
+  selectedSupportKey=key;
+  document.getElementById('supportChatTitle').textContent=supportDisplayName(chat)+' — '+ (chat.topic||'Support');
+  document.getElementById('supportChatMeta').textContent=(chat.email||'')+' • Status: '+(chat.status||'open')+' • Last: '+(chat.last_at||'');
+  const btn=document.getElementById('supportResolveBtn');
+  btn.style.display='block';
+  btn.textContent= chat.status==='resolved' ? '↩ Reopen Chat' : '✅ Mark Resolved';
+  btn.style.background= chat.status==='resolved' ? '#f59e0b' : '#16a34a';
+  btn.style.color= chat.status==='resolved' ? '#000' : '#fff';
+  document.getElementById('supportReplyBox').style.display='block';
+  renderSupportList();
+  renderSupportMessages(chat);
+}
+function renderSupportMessages(chat, keepScroll){
+  const box=document.getElementById('supportMessages');
+  const msgs=chat.messages||[];
+  if(!msgs.length){ box.innerHTML='<p style="text-align:center;color:#94a3b8;padding:20px">No messages yet in this chat.</p>'; return; }
+  box.innerHTML=msgs.map(m=>{
+    const isAdmin=m.from==='admin'||m.sender==='admin'||m.role==='admin';
+    const img=m.image||m.proof||m.screenshot||m.attachment||'';
+    const imgHtml=img?`<a href="${escAttr(img)}" target="_blank" rel="noopener"><img src="${escAttr(img)}" alt="Proof screenshot" onerror="this.style.display='none'"></a><small style="color:#2563eb">📸 Click image to open full size</small>`:'' ;
+    return `<div class="chat-msg ${isAdmin?'admin':'user'}">${esc(m.text||m.message||'')} ${imgHtml}<small>${isAdmin?'Support Team':'User'} • ${esc(m.time||m.created_at||m.date||'')}</small></div>`;
+  }).join('');
+  if(!keepScroll) box.scrollTop=box.scrollHeight;
+}
+function useQuickReply(text){ document.getElementById('supportReplyText').value=text; document.getElementById('supportReplyText').focus(); }
+async function sendAdminReply(){
+  const text=document.getElementById('supportReplyText').value.trim();
+  if(!text){ alert('Type your reply first.'); return; }
+  const chat=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey);
+  if(!chat){ alert('Select a chat first.'); return; }
+  const newMsg={from:'admin', sender:'admin', text, time:new Date().toLocaleString()};
+  chat.messages=chat.messages||[]; chat.messages.push(newMsg);
+  chat.last_message=text; chat.last_at=newMsg.time;
+  renderSupportMessages(chat);
+  document.getElementById('supportReplyText').value='';
+  updateSupportStats(); renderSupportList();
+  // Save to server - try multiple endpoints
+  const payload={ username:chat.username, email:chat.email, user_id:chat.user_id, conversation_id:chat.id, topic:chat.topic, text, message:text, messages:chat.messages };
+  let ok=false;
+  for(const url of ['/api/support/reply','/api/admin/support/reply','/api/support']){
+    try{ const r=await fetch(url+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify(payload)}); const d=await r.json().catch(()=>({})); if(r.ok && (d.success!==false)){ ok=true; break; } }catch(e){}
+  }
+  // Demo fallback - save locally so UI still works for test
+  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
+  setMsg('supportMsg', ok ? '✅ Reply sent to '+supportDisplayName(chat) : '⚠️ Reply saved locally (demo). Add POST /api/support/reply on server for live delivery to user.', ok?'success':'info');
+  // Refresh to pull any new user message
+  setTimeout(()=>loadSupportChats(true),1500);
+}
+async function markSupportRead(){
+  const chat=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey);
+  if(!chat) return;
+  chat.unread=0;
+  (chat.messages||[]).forEach(m=>m.read=true);
+  updateSupportStats(); renderSupportList();
+  try{ await fetch('/api/support/read'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,email:chat.email,conversation_id:chat.id})}); }catch(e){}
+  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
+  setMsg('supportMsg','👁 Marked as read.','info');
+}
+async function toggleSupportResolved(){
+  const chat=allSupportChats.find(c=>supportKeyOf(c)===selectedSupportKey);
+  if(!chat) return;
+  const next= chat.status==='resolved' ? 'open' : 'resolved';
+  chat.status=next;
+  updateSupportStats(); renderSupportList(); openSupportChat(supportKeyOf(chat));
+  try{ await fetch('/api/support/status'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({username:chat.username,email:chat.email,conversation_id:chat.id,status:next})}); }catch(e){}
+  try{ localStorage.setItem('jovia_support_demo', JSON.stringify(allSupportChats)); }catch(e){}
+  setMsg('supportMsg','✅ Chat marked as '+next+'.','success');
+}
+/* ================= END SUPPORT ================= */
+
 // ✅ UPLINE - ignore self, ignore "No referrer" if other source get am, enrich from Referred Board
 function uplineLine(u){
   if(!u) return '👥 Referred: — No referrer';
   const selfName=String(u.username||'').toLowerCase();
   const selfId=String(u.id||'');
-  // 1. Enriched from Referred Board
   const enriched=refById[String(u.id)];
   if(enriched && enriched.id && String(enriched.id)!==selfId) return `👥 Referred: @${enriched.username} (ID ${enriched.id})`;
   if(enriched && enriched.label && !enriched.label.toLowerCase().includes('@'+selfName) && !enriched.label.includes('No referrer')) return '👥 '+enriched.label;
-  // 2. Direct fields
   const name=u.referred_by_username||u.referrer_username||u.upline_username||'';
   const id=u.referred_by||u.referrer_id||u.upline_id||u.invited_by||u.sponsor_id||'';
   if(name && String(name).toLowerCase()!==selfName) return `👥 Referred: @${name} (ID ${id||''})`.trim();
   if(id && String(id)!==selfId) return `👥 Referred by: ID ${id}`;
-  // 3. Labels - only if no be self and no be "No referrer"
   for(const k of ['referred_by_label','upline_label','referred_label']){
     const lab=String(u[k]||'').trim();
     if(!lab) continue;
     if(lab.toLowerCase().includes('no referrer')) continue;
     if(lab.toLowerCase().includes('@'+selfName) && !lab.toLowerCase().includes('(id '+selfId+')')) {
-      // If label na self, skip am unless e get different ID inside
       const m=lab.match(/ID\s*(\d+)/i);
       if(!m || m[1]===selfId) continue;
     }
@@ -227,7 +474,6 @@ function uplineLine(u){
 function pkgCost(pkg){const p=String(pkg||'').toLowerCase();if(p.includes('gold'))return 15000;if(p.includes('super'))return 21000;return 9000}
 function referralBonusFor(pkg){const p=String(pkg||'').toLowerCase();if(p.includes('silver'))return 8000;if(p.includes('gold'))return 13000;if(p.includes('super'))return 13000;return 0}
 function isActivated(u){const s=String(u.account_status||u.status||'').toLowerCase();return ['active','approved','activated'].includes(s)}
-
 async function loadVendorPending(){
   const el=document.getElementById('vendorPendingList');
   const dbg=document.getElementById('debugBox');
@@ -235,16 +481,13 @@ async function loadVendorPending(){
   setMsg('vpMsg','⏳ Loading Vendor Panel pending users...','info');
   try{
     let rows=[], bal=0, source='none';
-    // 1. Try vendor endpoint
     try{
       const r=await fetch('/api/vendor/pending-users'+adminQS(),{headers:getHeaders(),credentials:'include'});
       const d=await r.json();
       if(r.ok && Array.isArray(d.users) && d.users.length){ rows=d.users; bal=Number(d.vendor_balance||0); source='vendor/pending-users'; }
       else throw new Error('vendor endpoint empty / '+ (d.message||''));
     }catch(e){ source='vendor failed: '+e.message; }
-    // 2. Always load Referred Board too, to enrich upline
     try{ await loadReferred(true); }catch{}
-    // Build map from referred
     refById={};
     (allReferred||[]).forEach(u=>{
       const upId=u.referred_by||u.referrer_id||u.upline_id||'';
@@ -252,7 +495,6 @@ async function loadVendorPending(){
       const upLabel=u.referred_by_label||u.upline_label||'';
       if(upId || upName) refById[String(u.id)]={id:upId,username:upName,label:upLabel};
     });
-    // 3. If vendor endpoint fail, use referred pending
     if(!rows.length){
       rows=(allReferred||[]).filter(u=>!isActivated(u));
       source+=' + fallback=referred';
@@ -260,7 +502,6 @@ async function loadVendorPending(){
     allVendorPending=rows;
     document.getElementById('vpBalance').textContent='₦'+fmt(bal||0);
     document.getElementById('vpPendingCount').textContent=rows.length;
-    // DEBUG - show raw first 3 users
     const sample=rows.slice(0,3).map(u=>({id:u.id,username:u.username,referred_by:u.referred_by||u.referrer_id||u.upline_id||null,referred_by_username:u.referred_by_username||u.referrer_username||u.upline_username||null,referred_by_label:u.referred_by_label||u.upline_label||null,referred_label:u.referred_label||null,enriched:refById[String(u.id)]||null}));
     dbg.textContent='SOURCE: '+source+'\nTOTAL: '+rows.length+'\nSAMPLE (first 3 raw from server):\n'+JSON.stringify(sample,null,2);
     renderVendorPending();
@@ -399,6 +640,7 @@ async function vendorFundDirect(){ const id=Number(document.getElementById('vend
 async function vendorFundDo(id,amt){ setMsg('vendorFundMsg','⏳ Funding...','info'); try{ if(!confirm('Fund Vendor '+id+' with ₦'+fmt(amt)+'?')){ setMsg('vendorFundMsg','Cancelled','info'); return; } const r=await fetch('/api/admin/vendors/fund'+adminQS(),{method:'POST',headers:getHeaders(),credentials:'include',body:JSON.stringify({id,amount:amt})}); const d=await r.json(); if(!r.ok||!d.success) throw new Error(d.message||'Fund failed'); setMsg('vendorFundMsg','✅ '+d.message,'success'); alert('✅ '+d.message); document.getElementById('vendorFundAmount').value=''; await loadAdminVendors(); }catch(e){ setMsg('vendorFundMsg','❌ '+e.message,'error'); } }
 loadAdminVendors();
 loadVendorPending();
+loadSupportChats(false);
 </script>
 </body>
 </html>
