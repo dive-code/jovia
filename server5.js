@@ -5,6 +5,7 @@
 // V5-B: GOLD + SILVER NAMES ONLY - FIXED: withdrawals username column
 // V6-FIXED: ONLINE SUPPORT - User send proof + screenshot to Admin, Admin reply - support.html + Vendor page
 // V6-FIXED-2: No double-save, Admin screenshot always return, all returns fixed
+// V7-NEW: WITHDRAWAL + UPLINE TRACKER - user + upline + list of uplines + downlines wey withdraw separately
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 5 - FORCED LOADING");
@@ -222,7 +223,7 @@ force5("post","/api/admin/private-messages",(req,res)=>{
     const info=db.prepare("INSERT INTO private_messages (sender_id, sender_role, receiver_id, user_id, title, message, is_read) VALUES (?,?,?,?,?,?,0)").run(adminId,"admin",Number(target.id),Number(target.id),title,msg);
     try{notify5(Number(target.id),title||"Private Message 💬",msg);}catch{}
     const row=db.prepare("SELECT * FROM private_messages WHERE id=?").get(info.lastInsertRowid);
-    return res.json({success:true,message:`Private message sent to @${target.username} (User ID ${target.id})`,data:[row]});
+    return res.json({success:true,message:`Private message sent to @${target.username} (User ID ${target.id})`,data:row});
   }catch(e){return res.status(500).json({success:false,message:e.message})}
 });
 force5("get","/api/admin/private-messages",sGuard5,(req,res)=>{
@@ -574,7 +575,6 @@ function supportChatToJson5(chat){
     messages: msgs.map(m=>({ id:m.id, from:m.sender||m.sender_role||"user", sender:m.sender||m.sender_role||"user", text:m.text||m.message||"", message:m.text||m.message||"", image:m.image||"", proof:m.image||"", screenshot:m.image||"", topic:m.topic||"", time:m.created_at, created_at:m.created_at, is_read:m.is_read }))
   };
 }
-// FIXED: Single message only - no double save from messages[] + singleText
 force5("post","/api/support",(req,res)=>{
   try{
     const b=req.body||{}, q=req.query||{};
@@ -591,7 +591,6 @@ force5("post","/api/support",(req,res)=>{
     const singleText = String(b.text||b.message||"").trim();
     const singleImage = String(b.image||b.proof||b.screenshot||b.attachment||"");
     if(singleText || singleImage){
-      // NEW support.html sends single only - use this, ignore messages[] to avoid duplicate
       const exists = singleText ? db.prepare("SELECT id FROM support_messages WHERE chat_id=? AND text=? ORDER BY id DESC LIMIT 1").get(chat.id, singleText) : null;
       if(!exists){
         if(supportAddMessage5(chat, "user", singleText || "Proof of payment attached.", singleImage, topic)) added++;
@@ -599,7 +598,6 @@ force5("post","/api/support",(req,res)=>{
         if(supportAddMessage5(chat, "user", singleText || "Proof of payment attached.", singleImage, topic)) added++;
       }
     } else if(Array.isArray(b.messages) && b.messages.length){
-      // OLD support.html sends full history - only save the LAST user message, not all
       const userMsgs = b.messages.filter(m=>String(m.from||m.sender||"user").toLowerCase()==="user");
       const last = userMsgs[userMsgs.length-1];
       if(last){
@@ -651,7 +649,6 @@ force5("get","/api/support/conversations",sGuard5,(req,res)=>{
     return res.json({success:true,conversations:chats.map(supportChatToJson5)});
   }catch(e){ return res.status(500).json({success:false,message:e.message}); }
 });
-// DEBUG - open this for browser to confirm screenshot dey DB: /api/support/debug?username=xxx
 force5("get","/api/support/debug",(req,res)=>{
   try{
     const q=req.query||{};
@@ -674,7 +671,7 @@ force5("post","/api/support/reply",sGuard5,(req,res)=>{
     const msg = supportAddMessage5(chat, "admin", text, String(b.image||""), chat.topic);
     try{ db.prepare("UPDATE support_chats SET unread=0 WHERE id=?").run(chat.id); }catch{}
     try{ notify5(Number(chat.user_id||0), "Support Replied 💬", text.slice(0,120)); }catch{}
-    return res.json({success:true,message:"Reply sent to @"+(chat.username||chat.email),data:[msg]});
+    return res.json({success:true,message:"Reply sent to @"+(chat.username||chat.email),data:msg});
   }catch(e){ return res.status(500).json({success:false,message:e.message}); }
 });
 force5("post","/api/admin/support/reply",sGuard5,(req,res)=>{
@@ -691,7 +688,7 @@ force5("post","/api/admin/support/reply",sGuard5,(req,res)=>{
     const msg = supportAddMessage5(chat, "admin", text, String(b.image||""), chat.topic);
     try{ db.prepare("UPDATE support_chats SET unread=0 WHERE id=?").run(chat.id); }catch{}
     try{ notify5(Number(chat.user_id||0), "Support Replied 💬", text.slice(0,120)); }catch{}
-    return res.json({success:true,message:"Reply sent",data:[msg]});
+    return res.json({success:true,message:"Reply sent",data:msg});
   }catch(e){ return res.status(500).json({success:false,message:e.message}); }
 });
 force5("post","/api/support/read",sGuard5,(req,res)=>{
@@ -722,7 +719,142 @@ force5("post","/api/support/status",sGuard5,(req,res)=>{
 });
 console.log("✅ SUPPORT CHAT READY - /api/support + /api/admin/support + /api/support/reply + /api/support/debug");
 
-console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER FIXED + V6 SUPPORT FIXED - Wallet x10, Affiliate leave");
+// ========== WITHDRAWAL + UPLINE TRACKER - V7-NEW ==========
+const _findUplineForWithdraw5 = (u) => {
+  if(!u) return { referrer: null, col: null, raw: null };
+  try{
+    const cols = db.prepare("PRAGMA table_info(users)").all().map(c=>c.name);
+    const list = ["referrer_id","referred_by","referrer","upline_id","invited_by","sponsor_id","referral_id","parent_id","invite_by","referred_by_code","referral_code_used"];
+    for(const col of list){
+      if(!cols.includes(col)) continue;
+      const raw = u[col]; if(!raw) continue;
+      const s = String(raw).trim(); if(!s) continue;
+      let r = null;
+      if(/^\d+$/.test(s)) r = db.prepare("SELECT * FROM users WHERE id=?").get(Number(s));
+      if(!r){ try{ r = db.prepare("SELECT * FROM users WHERE referral_code=? OR username=? OR email=? LIMIT 1").get(s,s,s); }catch{} }
+      if(!r){ try{ r = db.prepare("SELECT * FROM users WHERE username=? OR email=? LIMIT 1").get(s,s); }catch{} }
+      if(!r){ try{ const cr = db.prepare("SELECT * FROM referral_codes WHERE code=? LIMIT 1").get(s); if(cr && cr.user_id) r = db.prepare("SELECT * FROM users WHERE id=?").get(cr.user_id); }catch{} }
+      if(r && r.id !== u.id) return { referrer: r, col, raw: s };
+    }
+  }catch{}
+  return { referrer: null, col: null, raw: null };
+};
+const _cleanUser5 = (u) => {
+  if(!u) return null;
+  return { id: u.id, username: u.username, email: u.email, full_name: u.full_name, phone: u.phone || u.phone_number || null, package: u.package || u.plan || null, account_status: u.account_status || u.status || null };
+};
+const _buildUplineChain5 = (startUser, maxDepth) => {
+  const chain = []; const seen = new Set([startUser.id]); let current = startUser;
+  for(let level=1; level<=(maxDepth||5); level++){
+    const { referrer, col, raw } = _findUplineForWithdraw5(current);
+    if(!referrer) break;
+    if(seen.has(referrer.id)){ chain.push({ level, ..._cleanUser5(referrer), via_col: col, warning: "CIRCULAR" }); break; }
+    seen.add(referrer.id);
+    chain.push({ level, ..._cleanUser5(referrer), via_col: col, via_raw: raw });
+    current = referrer;
+  }
+  return chain;
+};
+const _getWithdrawalsWithUpline5 = (filterUplineId) => {
+  const out = [];
+  try{
+    const raw = db.prepare(`SELECT * FROM withdrawals ORDER BY id DESC LIMIT 500`).all();
+    for(const w of raw){
+      let user = null;
+      try{ if(w.user_id) user = db.prepare("SELECT * FROM users WHERE id=?").get(Number(w.user_id)); }catch{}
+      if(!user && w.username){ try{ user = db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(w.username); }catch{} }
+      if(!user && w.email){ try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(w.email); }catch{} }
+      if(!user) continue;
+      const chain = _buildUplineChain5(user, 5);
+      const directUpline = chain[0] || null;
+      if(filterUplineId && !chain.some(c => c.id === Number(filterUplineId))) continue;
+      out.push({
+        withdrawal_id: w.id,
+        amount: Number(w.amount||0),
+        points_used: Number(w.points_used||0),
+        status: w.status,
+        withdrawal_type: w.withdrawal_type || w.type,
+        code: w.code || "",
+        bank_name: w.bank_name || "",
+        account_name: w.account_name || "",
+        account_number: w.account_number || "",
+        created_at: w.created_at,
+        user: _cleanUser5(user),
+        upline: directUpline,
+        upline_chain: chain,
+        upline_summary: chain.length ? chain.map(c => `L${c.level}: ${c.username}`).join(" -> ") : "No upline",
+        has_upline: chain.length > 0,
+      });
+    }
+  }catch(e){ console.log("withdraw-upline load", e.message); }
+  return out;
+};
+force5("get","/api/admin/withdrawals/with-upline", sGuard5, (req,res)=>{
+  try{
+    const rows = _getWithdrawalsWithUpline5();
+    return res.json({ success:true, total_withdrawals: rows.length, withdrawals: rows });
+  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
+});
+force5("get","/api/admin/withdrawals/by-upline", sGuard5, (req,res)=>{
+  try{
+    const rows = _getWithdrawalsWithUpline5();
+    const map = new Map();
+    let noUplineCount = 0, noUplineTotal = 0;
+    for(const r of rows){
+      if(!r.upline){ noUplineCount++; noUplineTotal += Number(r.amount||0); continue; }
+      const key = r.upline.id;
+      if(!map.has(key)){
+        map.set(key, { upline: r.upline, downline_ids: new Set(), downlines: [], withdrawals: [], total_withdrawals_count: 0, total_withdrawn_amount: 0 });
+      }
+      const g = map.get(key);
+      g.total_withdrawals_count++;
+      g.total_withdrawn_amount += Number(r.amount||0);
+      g.withdrawals.push({ withdrawal_id: r.withdrawal_id, amount: r.amount, status: r.status, withdrawal_type: r.withdrawal_type, created_at: r.created_at, user: r.user });
+      if(!g.downline_ids.has(r.user.id)){ g.downline_ids.add(r.user.id); g.downlines.push(r.user); }
+    }
+    const uplines = Array.from(map.values()).map(g => ({
+      upline: g.upline,
+      downlines_who_withdrew_count: g.downlines.length,
+      total_withdrawals_count: g.total_withdrawals_count,
+      total_withdrawn_amount: g.total_withdrawn_amount,
+      downlines: g.downlines,
+      withdrawals: g.withdrawals,
+    })).sort((a,b) => b.downlines_who_withdrew_count - a.downlines_who_withdrew_count);
+    return res.json({ success:true, total_withdrawals: rows.length, total_uplines_with_withdrawing_downlines: uplines.length, no_upline: { count_withdrawals: noUplineCount, total_amount: noUplineTotal }, uplines });
+  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
+});
+force5("get","/api/admin/withdrawals/upline-report", sGuard5, (req,res)=>{
+  try{
+    const rows = _getWithdrawalsWithUpline5();
+    const map = new Map();
+    for(const r of rows){
+      if(!r.upline) continue;
+      if(!map.has(r.upline.id)) map.set(r.upline.id, { upline: r.upline, downline_ids: new Set(), downlines: [], withdrawals: [], total_withdrawals_count: 0, total_withdrawn_amount: 0 });
+      const g = map.get(r.upline.id);
+      g.total_withdrawals_count++; g.total_withdrawn_amount += Number(r.amount||0);
+      g.withdrawals.push({ withdrawal_id: r.withdrawal_id, amount: r.amount, status: r.status, created_at: r.created_at, user: r.user });
+      if(!g.downline_ids.has(r.user.id)){ g.downline_ids.add(r.user.id); g.downlines.push(r.user); }
+    }
+    const uplines = Array.from(map.values()).map(g => ({ upline: g.upline, downlines_who_withdrew_count: g.downlines.length, total_withdrawals_count: g.total_withdrawals_count, total_withdrawn_amount: g.total_withdrawn_amount, downlines: g.downlines, withdrawals: g.withdrawals })).sort((a,b)=>b.downlines_who_withdrew_count-a.downlines_who_withdrew_count);
+    return res.json({ success:true, total_withdrawals: rows.length, uplines });
+  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
+});
+force5("get","/api/admin/withdrawals/upline/:id", sGuard5, (req,res)=>{
+  try{
+    const uplineId = Number(req.params?.id || req.query.uplineId || 0);
+    if(!uplineId) return res.status(400).json({success:false, message:"Upline ID required - /api/admin/withdrawals/upline/123"});
+    const uplineUser = db.prepare("SELECT * FROM users WHERE id=?").get(uplineId);
+    if(!uplineUser) return res.status(404).json({success:false, message:"Upline user not found"});
+    const rows = _getWithdrawalsWithUpline5(uplineId);
+    const uniq = new Map();
+    let total = 0;
+    for(const r of rows){ total += Number(r.amount||0); if(!uniq.has(r.user.id)) uniq.set(r.user.id, r.user); }
+    return res.json({ success:true, upline: _cleanUser5(uplineUser), downlines_who_withdrew_count: uniq.size, total_withdrawals_count: rows.length, total_withdrawn_amount: total, downlines: Array.from(uniq.values()), withdrawals: rows });
+  }catch(e){ return res.status(500).json({success:false, message:e.message}); }
+});
+console.log("✅ WITHDRAW-UPLINE READY - /api/admin/withdrawals/with-upline + /by-upline + /upline/:id");
+
+console.log("✅ SERVER 5 READY - FORCED + AUTO V3 + V4 FIXED + V5 SUMMARY + V5-B GOLD/SILVER FIXED + V6 SUPPORT FIXED + V7 WITHDRAW-UPLINE - Wallet x10, Affiliate leave");
 
 // ========== CHAIN TO SERVER 6 & 7 ==========
 try{
