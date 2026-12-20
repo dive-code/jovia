@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Withdraw + Upline - JOVIA</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;background:#f5f0f8;color:#221133;margin:0}
+.top{background:#321047;color:#fff;padding:18px;border-radius:16px}
+.top h2{margin:0;font-size:22px}
+.top p{margin:6px 0 0;opacity:.85;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+button{padding:12px 16px;border:0;border-radius:12px;background:#321047;color:#fff;font-weight:900;cursor:pointer}
+button.gold{background:#f7b500;color:#321047}
+button.ghost{background:#fff;color:#321047;border:1px solid #ddd}
+input{flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #ddd;background:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:#fff;padding:14px;border-radius:14px;text-align:center}
+.stat b{font-size:22px;display:block;color:#321047}
+.stat span{font-size:12px;opacity:.7}
+.card{background:#fff;padding:14px;border-radius:14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.badge{display:inline-block;background:#f7b500;color:#321047;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:900}
+.badge.grey{background:#eee;color:#555}
+.small{font-size:12px;opacity:.75}
+pre{background:#fff;padding:14px;border-radius:12px;white-space:pre-wrap;overflow:auto}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<div class="top"><h2>💰 Withdraw + Upline Tracker</h2><p>See who withdraw, who be their upline, and how many downlines don withdraw under each upline.</p></div>
+
+<div class="row">
+<button onclick="loadByUpline()">Show By Upline</button>
+<button class="gold" onclick="loadAll()">Show All Withdrawals</button>
+</div>
+
+<div class="row">
+<input id="searchUpline" placeholder="Search upline username / email...">
+<button class="ghost" onclick="filterUpline()">Search</button>
+<input id="searchUser" placeholder="Search withdraw user..." style="display:none">
+</div>
+
+<div class="stats" id="stats" style="display:none">
+<div class="stat"><b id="s1">0</b><span>Total Withdrawals</span></div>
+<div class="stat"><b id="s2">0</b><span>Total Uplines</span></div>
+<div class="stat"><b id="s3">0</b><span>No Upline</span></div>
+</div>
+
+<div id="out">Click one button...</div>
+
+<script>
+let lastByUpline=null, lastAll=null;
+async function getJSON(urls){
+  for(const u of urls){
+    try{ const r=await fetch(u); const j=await r.json(); if(j && j.success!==false) return j; if(j && j.withdrawals) return j; }catch(e){}
+  }
+  throw new Error('All endpoints failed - check Server 5 V7 dey loaded');
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function loadByUpline(){
+  document.getElementById('out').innerHTML='Loading...';
+  document.getElementById('searchUser').style.display='none';
+  try{
+    const j=await getJSON(['/api/admin/withdrawals/by-upline','/api/withdraw-upline/by-upline']);
+    lastByUpline=j;
+    document.getElementById('stats').style.display='grid';
+    document.getElementById('s1').innerText=j.total_withdrawals||0;
+    document.getElementById('s2').innerText=j.total_uplines_with_withdrawing_downlines|| (j.uplines||[]).length;
+    document.getElementById('s3').innerText=j.no_upline? j.no_upline.count_withdrawals : 0;
+    renderByUpline(j.uplines||[]);
+  }catch(e){ document.getElementById('out').innerText='Error: '+e.message; }
+}
+function renderByUpline(list){
+  if(!list.length) return document.getElementById('out').innerHTML='<div class="card">No upline with withdrawing downline yet.</div>';
+  let h=`<h3>${list.length} uplines with downlines wey withdraw</h3>`;
+  list.forEach(u=>{
+    h+=`<div class="card"><b>Upline: @${esc(u.upline.username)}</b> <span class="badge">${esc(u.upline.package||'')}</span><br><span class="small">${esc(u.upline.email||'')} | ID: ${u.upline.id}</span><br><br>Downlines wey withdraw: <b>${u.downlines_who_withdrew_count}</b> | Total withdrawals: ${u.total_withdrawals_count} | Total amount: <b>₦${Number(u.total_withdrawn_amount||0).toLocaleString()}</b><br><br><b>Downlines:</b><br>${(u.downlines||[]).map(d=>`@${esc(d.username)} - ${esc(d.email||'')}`).join('<br>')}<br><br><button onclick="viewOne(${u.upline.id})">View this upline full list</button></div>`;
+  });
+  document.getElementById('out').innerHTML=h;
+}
+function filterUpline(){
+  if(!lastByUpline) return loadByUpline();
+  const q=document.getElementById('searchUpline').value.trim().toLowerCase();
+  if(!q) return renderByUpline(lastByUpline.uplines||[]);
+  const f=(lastByUpline.uplines||[]).filter(u=> String(u.upline.username||'').toLowerCase().includes(q) || String(u.upline.email||'').toLowerCase().includes(q) || String(u.upline.id).includes(q));
+  renderByUpline(f);
+}
+async function loadAll(){
+  document.getElementById('out').innerHTML='Loading...';
+  document.getElementById('searchUser').style.display='block';
+  try{
+    const j=await getJSON(['/api/admin/withdrawals/with-upline','/api/withdraw-upline/all']);
+    lastAll=j;
+    document.getElementById('stats').style.display='grid';
+    document.getElementById('s1').innerText=j.total_withdrawals|| (j.withdrawals||[]).length;
+    document.getElementById('s2').innerText='-';
+    document.getElementById('s3').innerText=(j.withdrawals||[]).filter(w=>!w.upline).length;
+    renderAll(j.withdrawals||[]);
+  }catch(e){ document.getElementById('out').innerText='Error: '+e.message; }
+}
+function renderAll(list){
+  if(!list.length) return document.getElementById('out').innerHTML='<div class="card">No withdrawals yet.</div>';
+  let h=`<h3>Total: ${list.length}</h3>`;
+  list.forEach(w=>{
+    h+=`<div class="card"><b>@${esc(w.user? w.user.username : '')}</b> withdraw <b>₦${Number(w.amount||0).toLocaleString()}</b> - ${esc(w.status)} <span class="badge">${esc(w.withdrawal_type||'')}</span><br>Upline: <b>@${w.upline? esc(w.upline.username) : 'NO UPLINE'}</b> ${w.upline? '' : '<span class="badge grey">NO UPLINE</span>'}<br><span class="small">Chain: ${esc(w.upline_summary||'')}</span><br><span class="small">${esc(w.created_at||'')} | Code: ${esc(w.code||'-')}</span></div>`;
+  });
+  document.getElementById('out').innerHTML=h;
+}
+async function viewOne(id){
+  try{
+    const j=await getJSON(['/api/admin/withdrawals/upline/'+id,'/api/withdraw-upline/upline/'+id]);
+    alert('Upline: @'+(j.upline?j.upline.username:'')+'\nDownlines wey withdraw: '+j.downlines_who_withdrew_count+'\nTotal withdrawals: '+j.total_withdrawals_count+'\nTotal amount: ₦'+Number(j.total_withdrawn_amount||0).toLocaleString()+'\n\nDownlines:\n'+(j.downlines||[]).map(d=>'@'+d.username).join('\n'));
+  }catch(e){ alert('Error: '+e.message); }
+}
+document.getElementById('searchUpline').addEventListener('keydown',e=>{ if(e.key==='Enter') filterUpline(); });
+</script></body></html>
