@@ -19,52 +19,43 @@ input{flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #d
 .badge{display:inline-block;background:#f7b500;color:#321047;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:900}
 .badge.grey{background:#eee;color:#555}
 .small{font-size:12px;opacity:.75}
-pre{background:#fff;padding:14px;border-radius:12px;white-space:pre-wrap;overflow:auto}
 @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
 <div class="top"><h2>💰 Withdraw + Upline Tracker</h2><p>See who withdraw, who be their upline, and how many downlines don withdraw under each upline.</p></div>
-
-<div class="row">
-<button onclick="loadByUpline()">Show By Upline</button>
-<button class="gold" onclick="loadAll()">Show All Withdrawals</button>
-</div>
-
-<div class="row">
-<input id="searchUpline" placeholder="Search upline username / email...">
-<button class="ghost" onclick="filterUpline()">Search</button>
-<input id="searchUser" placeholder="Search withdraw user..." style="display:none">
-</div>
-
-<div class="stats" id="stats" style="display:none">
-<div class="stat"><b id="s1">0</b><span>Total Withdrawals</span></div>
-<div class="stat"><b id="s2">0</b><span>Total Uplines</span></div>
-<div class="stat"><b id="s3">0</b><span>No Upline</span></div>
-</div>
-
+<div class="row"><button onclick="loadByUpline()">Show By Upline</button><button class="gold" onclick="loadAll()">Show All Withdrawals</button></div>
+<div class="row"><input id="searchUpline" placeholder="Search upline username / email..."><button class="ghost" onclick="filterUpline()">Search</button></div>
+<div class="stats" id="stats" style="display:none"><div class="stat"><b id="s1">0</b><span>Total Withdrawals</span></div><div class="stat"><b id="s2">0</b><span>Total Uplines</span></div><div class="stat"><b id="s3">0</b><span>No Upline</span></div></div>
 <div id="out">Click one button...</div>
-
 <script>
+const API='https://jovia-production.up.railway.app';
 let lastByUpline=null, lastAll=null;
-async function getJSON(urls){
-  for(const u of urls){
-    try{ const r=await fetch(u); const j=await r.json(); if(j && j.success!==false) return j; if(j && j.withdrawals) return j; }catch(e){}
+async function getJSON(paths){
+  let lastErr='';
+  for(const p of paths){
+    try{
+      const r=await fetch(API+p);
+      const txt=await r.text();
+      let j; try{ j=JSON.parse(txt); }catch(e){ lastErr='Railway returned HTML not JSON for '+p+' - Status '+r.status; continue; }
+      if(j && j.success!==false) return j;
+      if(j && j.withdrawals) return j;
+      lastErr=(j&&j.message)||('Failed '+p+' Status '+r.status);
+    }catch(e){ lastErr=e.message; }
   }
-  throw new Error('All endpoints failed - check Server 5 V7 dey loaded');
+  throw new Error(lastErr||'All endpoints failed');
 }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 async function loadByUpline(){
   document.getElementById('out').innerHTML='Loading...';
-  document.getElementById('searchUser').style.display='none';
   try{
     const j=await getJSON(['/api/admin/withdrawals/by-upline','/api/withdraw-upline/by-upline']);
     lastByUpline=j;
     document.getElementById('stats').style.display='grid';
     document.getElementById('s1').innerText=j.total_withdrawals||0;
-    document.getElementById('s2').innerText=j.total_uplines_with_withdrawing_downlines|| (j.uplines||[]).length;
+    document.getElementById('s2').innerText=j.total_uplines_with_withdrawing_downlines||(j.uplines||[]).length;
     document.getElementById('s3').innerText=j.no_upline? j.no_upline.count_withdrawals : 0;
     renderByUpline(j.uplines||[]);
-  }catch(e){ document.getElementById('out').innerText='Error: '+e.message; }
+  }catch(e){ document.getElementById('out').innerText='Error: '+e.message+'\n\nTest this link for browser: '+API+'/api/withdraw-upline/by-upline'; }
 }
 function renderByUpline(list){
   if(!list.length) return document.getElementById('out').innerHTML='<div class="card">No upline with withdrawing downline yet.</div>';
@@ -83,16 +74,15 @@ function filterUpline(){
 }
 async function loadAll(){
   document.getElementById('out').innerHTML='Loading...';
-  document.getElementById('searchUser').style.display='block';
   try{
     const j=await getJSON(['/api/admin/withdrawals/with-upline','/api/withdraw-upline/all']);
     lastAll=j;
     document.getElementById('stats').style.display='grid';
-    document.getElementById('s1').innerText=j.total_withdrawals|| (j.withdrawals||[]).length;
+    document.getElementById('s1').innerText=j.total_withdrawals||(j.withdrawals||[]).length;
     document.getElementById('s2').innerText='-';
     document.getElementById('s3').innerText=(j.withdrawals||[]).filter(w=>!w.upline).length;
     renderAll(j.withdrawals||[]);
-  }catch(e){ document.getElementById('out').innerText='Error: '+e.message; }
+  }catch(e){ document.getElementById('out').innerText='Error: '+e.message+'\n\nTest this link for browser: '+API+'/api/withdraw-upline/all'; }
 }
 function renderAll(list){
   if(!list.length) return document.getElementById('out').innerHTML='<div class="card">No withdrawals yet.</div>';
