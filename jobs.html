@@ -28,21 +28,6 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .message.success{display:block;background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
 .message.error-message{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
 .message.info-message{display:block;background:#fef3c7;color:#92400e;border:1px solid #fde68a}
-.withdraw-banner{display:none;margin:0 0 18px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#15803d,#16a34a 55%,#22c55e);color:#fff;box-shadow:0 14px 30px rgba(21,128,61,.28);border:1px solid #bbf7d0;position:relative;overflow:hidden;animation:withdrawPulse 1.8s infinite}
-.withdraw-banner.show{display:block}
-@keyframes withdrawPulse{0%{box-shadow:0 14px 30px rgba(21,128,61,.28)}50%{box-shadow:0 14px 34px rgba(21,128,61,.45)}100%{box-shadow:0 14px 30px rgba(21,128,61,.28)}}
-.withdraw-banner-top{display:flex;align-items:center;gap:10px}
-.withdraw-banner-dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.25);animation:dotBlink 1.2s infinite}
-@keyframes dotBlink{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
-.withdraw-banner-live{font-size:9px;font-weight:900;letter-spacing:1.5px;background:rgba(255,255,255,.22);padding:5px 9px;border-radius:20px}
-.withdraw-banner h2{font-size:19px;font-weight:900;line-height:1.3;margin:11px 0 6px}
-.withdraw-banner p{font-size:11.5px;line-height:1.7;color:#eafff1}
-.withdraw-banner-actions{display:flex;gap:9px;margin-top:14px}
-.withdraw-go-btn{flex:1.6;border:0;background:#ffc400;color:#241900;padding:14px;border-radius:13px;font-size:12px;font-weight:900;box-shadow:0 6px 16px rgba(0,0,0,.18)}
-.withdraw-sound-btn{flex:1;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.18);color:#fff;padding:14px;border-radius:13px;font-size:11px;font-weight:900}
-.withdraw-banner-plan{margin-top:10px;font-size:10px;color:#d1fae5;font-weight:700}
-.withdraw-closed-box{display:none;margin:0 0 18px;padding:14px 15px;border-radius:15px;background:#fff7ed;border:1px solid #fde68a;color:#92400e;font-size:11px;line-height:1.7}
-.withdraw-closed-box.show{display:block}
 .summary-card{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,#20002f 0%,#3b0758 60%,#602585 100%);border:1px solid rgba(255,255,255,.08);border-radius:23px;padding:22px;margin:22px 0;box-shadow:0 15px 34px rgba(59,7,88,.17)}
 .summary-card:before{content:"";position:absolute;width:210px;height:210px;right:-85px;top:-115px;border-radius:50%;background:rgba(255,255,255,.055);pointer-events:none}
 .summary-card:after{content:"";position:absolute;width:120px;height:120px;right:65px;bottom:-85px;border-radius:50%;background:rgba(255,196,0,.055);pointer-events:none}
@@ -54,6 +39,11 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .summary-label{color:#d8cfe0;font-size:9px;font-weight:800;margin-bottom:9px;text-transform:uppercase;letter-spacing:.45px}
 .summary-value{font-size:clamp(13px,3.5vw,19px);font-weight:900;overflow-wrap:anywhere}
 .daily-earned{position:relative;z-index:1;margin-top:15px;font-size:11px;font-weight:600;color:#e1d7e8}
+.withdraw-date-box{position:relative;z-index:1;margin-top:12px;padding:13px;border-radius:12px;background:rgba(255,196,0,.15);border:1px solid rgba(255,196,0,.4);font-size:11px;line-height:1.7;transition:.3s}
+.withdraw-date-box.open{background:rgba(34,197,94,.22);border-color:#4ade80}
+.withdraw-date-box.open b{color:#86efac!important}
+.withdraw-go-link{display:none;margin-top:10px;background:#ffc400;color:#241900;text-align:center;padding:11px;border-radius:10px;font-size:11px;font-weight:900}
+.withdraw-date-box.open .withdraw-go-link{display:block}
 .small-tag{display:inline-flex;border-radius:8px;padding:6px 10px;font-size:9px;font-weight:900;background:#f5f3f7;color:var(--m)}
 .section{background:var(--c);border:1px solid var(--b);border-radius:20px;margin-bottom:20px;overflow:hidden;box-shadow:var(--shadow)}
 .section-header{padding:19px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(180deg,#fff,#fdfcff)}
@@ -107,11 +97,6 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .popup-overlay.show{display:flex}
 .popup-box{width:100%;max-width:385px;padding:29px 23px;background:#fff;border-radius:23px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 .popup-btn{display:block;width:100%;padding:15px;border-radius:13px;background:var(--y);color:#241900;font-weight:900;margin-top:16px;font-size:11px}
-.locked-card{background:linear-gradient(135deg,#fffaf0,#fffbeb);border:1px dashed #f59e0b !important;margin:10px;border-radius:14px !important}
-.locked-overlay-new{margin-top:12px;background:rgba(0,0,0,.85);color:#fff;padding:13px;border-radius:11px;text-align:center;font-size:11px;line-height:1.7}
-.locked-overlay-new b{color:#ffc400}
-.mini-upgrade{display:inline-block;margin-top:8px;background:linear-gradient(135deg,#ff9a00,#ffd83d);color:#3a2600;padding:8px 14px;border-radius:20px;font-size:10px;font-weight:900}
-.gold-upgrade-btn{display:block;background:linear-gradient(135deg,#ff9a00,#ffd83d);color:#3a2600;padding:15px;border-radius:13px;font-weight:900;text-align:center;margin-top:12px;border:1px solid #f59e0b;box-shadow:0 5px 15px rgba(255,154,0,.25);font-size:11px}
 .limit-header{background:linear-gradient(135deg,#fff7ed,#fffbeb);border:1px solid #f59e0b;border-radius:18px;padding:20px;margin-bottom:15px;text-align:center}
 #upgradeFab{position:fixed;right:-22px;top:50%;transform:translateY(-50%);z-index:9999;display:none;cursor:pointer;border:none;background:transparent;padding:0}
 #upgradeFab .fab-circle{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#ff9a00,#ffd83d);border:3px solid #fff;box-shadow:0 10px 28px rgba(255,154,0,.45), 0 0 0 4px rgba(255,196,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#3a2600;animation:joviaFabPulse 1.8s infinite}
@@ -122,29 +107,17 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 #upgradeFab:active .fab-circle{transform:scale(.96)}
 button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outline-offset:3px}
 @media(hover:hover){.task-open-btn:hover,.primary-btn:hover{box-shadow:0 7px 18px rgba(255,196,0,.28)}.complete-btn:not(:disabled):hover{box-shadow:0 7px 18px rgba(59,7,88,.2)}}
-@media(max-width:480px){.content{padding:21px 12px 32px}.topbar{padding:0 15px;min-height:70px}.brand{font-size:25px}.top-pill{font-size:9px;padding:9px 11px}.page-heading h1{font-size:26px}.summary-card{padding:17px;border-radius:20px}.summary-item{padding:12px 8px}.section-header{padding:16px}.job-card,.video-card{padding:16px}.video-player{height:195px}.section{border-radius:18px}.withdraw-banner h2{font-size:17px}.withdraw-banner-actions{flex-direction:column}}
+@media(max-width:480px){.content{padding:21px 12px 32px}.topbar{padding:0 15px;min-height:70px}.brand{font-size:25px}.top-pill{font-size:9px;padding:9px 11px}.page-heading h1{font-size:26px}.summary-card{padding:17px;border-radius:20px}.summary-item{padding:12px 8px}.section-header{padding:16px}.job-card,.video-card{padding:16px}.video-player{height:195px}.section{border-radius:18px}}
 @media(max-width:360px){.summary-grid{gap:6px}.summary-item{padding:10px 6px}.summary-label{font-size:8px}.summary-value{font-size:13px}.nav-item{min-width:52px;padding:8px 6px;font-size:9px}}
 </style>
 </head>
 <body>
-<!-- BYPASS AUDIO - HIDDEN, AUTOPLAY, MUTED FIRST THEN UNMUTE -->
+<video id="joviaBypassVideo" autoplay muted playsinline loop preload="auto" style="position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1"><source src="data:video/mp4;base64,[STRIPPED]"></video>
 <audio id="joviaAutoAudio" preload="auto" autoplay muted playsinline style="display:none"></audio>
-<iframe id="joviaAudioIframe" allow="autoplay" style="display:none;width:0;height:0;border:0"></iframe>
 <div class="app">
-<header class="topbar"><div class="brand">JOVIA<span>.</span></div><div class="top-pill">💼 Jobs & Celebrity Videos</div></header>
+<header class="topbar"><div class="brand">JOVIA<span>.</span></div><div class="top-pill">Jobs &amp; Celebrity Videos</div></header>
 <main class="content">
 <div class="page-heading"><h1>Available Jobs</h1><p>Complete tasks and watch celebrity videos to earn rewards.</p></div>
-<div id="withdrawOpenBanner" class="withdraw-banner">
-  <div class="withdraw-banner-top"><span class="withdraw-banner-dot"></span><span class="withdraw-banner-live">● LIVE NOW</span><span style="font-size:10px;font-weight:800">WITHDRAWAL PORTAL OPEN</span></div>
-  <h2>💰 Withdrawal Portal is OPEN Now — Go Cash Out!</h2>
-  <p>Good news! Withdrawal don open. No wait till 20th. Go withdraw your earnings now before e close again.</p>
-  <div class="withdraw-banner-actions">
-    <button type="button" class="withdraw-go-btn" onclick="location.href='withdraw.html'">Go Withdraw Now →</button>
-    <button type="button" class="withdraw-sound-btn" onclick="playWithdrawSound(true)">🔊 Play Sound</button>
-  </div>
-  <div class="withdraw-banner-plan" id="withdrawBannerPlan">For all users — Silver • Gold • Super</div>
-</div>
-<div id="withdrawClosedBox" class="withdraw-closed-box">🔒 <b>Withdrawal Portal Closed.</b> <span id="withdrawClosedText">Withdrawal go open on 20th of this month.</span> Keep earning till then.</div>
 <div id="message" class="message"></div>
 <section class="summary-card">
   <div class="summary-heading"><strong>Account Overview</strong><span>JOVIA NETWORK</span></div>
@@ -154,11 +127,11 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outli
     <div class="summary-item"><div class="summary-label">Main Wallet</div><div class="summary-value" id="walletBalance">₦0</div></div>
   </div>
   <div id="dailyEarnedText" class="daily-earned">Earned today: ₦0</div>
-  <div id="withdrawDateBox" style="display:block;position:relative;z-index:1;margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,196,0,.15);border:1px solid rgba(255,196,0,.4);font-size:11px;line-height:1.7">📅 <b id="withdrawDateTitle" style="color:#ffc400">Next Withdrawal: 20th Dec, 2026</b><br><span id="withdrawCountdown" style="color:#e1d7e8">Withdrawal go open on 20th of this month.</span></div>
-  <div id="superActiveBadge" style="display:none;margin-top:10px" class="small-tag">👑 SUPER ACTIVE</div>
+  <div id="withdrawDateBox" class="withdraw-date-box">📅 <b id="withdrawDateTitle" style="color:#ffc400">Next Withdrawal: 20th Dec, 2026</b><br><span id="withdrawCountdown" style="color:#e1d7e8">Withdrawal will open on the 20th of this month.</span><a href="withdraw.html" class="withdraw-go-link" id="withdrawGoLink">Go And Withdraw Now →</a></div>
+  <div id="superActiveBadge" style="display:none;margin-top:10px" class="small-tag">SUPER ACTIVE</div>
 </section>
 <section class="section" id="videoSection">
-  <div class="section-header"><h2 class="section-title">🎬 Celebrity Videos</h2><span class="section-count" id="videoCount">0 videos</span></div>
+  <div class="section-header"><h2 class="section-title">Celebrity Videos</h2><span class="section-count" id="videoCount">0 videos</span></div>
   <div class="loading" id="videoLoading">Loading celebrity videos...</div>
   <div id="videosList"></div>
   <div class="empty" id="videoEmpty"><div style="font-size:30px">🎬</div><h3 style="margin-top:9px">No celebrity videos yet</h3><p style="margin-top:6px">New videos will appear here when available.</p></div>
@@ -170,7 +143,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outli
 <section class="section">
   <div class="section-header"><h2 class="section-title" id="sectionTitle">Available Jobs</h2><span class="section-count" id="jobCount">0 jobs</span></div>
   <div class="loading" id="loadingState">Checking account status...</div>
-  <div class="activation-box" id="activationState" style="display:none"><div style="font-size:34px">🔒</div><h3 style="margin-top:12px">Account Not Activated</h3><p style="font-size:11px;color:#756d7c;margin-top:7px">Activate your account to access available jobs.</p><a href="payment.html" class="popup-btn">Activate Now →</a></div>
+  <div class="activation-box" id="activationState" style="display:none"><div style="font-size:34px">🔒</div><h3 style="margin-top:12px">Account Not Activated</h3><p style="font-size:11px;color:#756d7c;margin-top:7px">Activate your account to access available jobs.</p><a href="payment.html" class="popup-btn">Activate Now</a></div>
   <div class="suspended-box" id="suspendedState" style="display:none"><div style="font-size:34px">⚠️</div><h3 style="margin-top:12px">Account Suspended</h3><p style="font-size:11px;color:#756d7c;margin-top:7px">Please contact support for assistance.</p></div>
   <div id="errorState" class="error">Unable to load jobs.<br><br><button type="button" id="retryButton" class="task-open-btn" style="width:auto;padding:11px 22px">Try Again</button></div>
   <div id="emptyState" class="empty"><div style="font-size:30px">💼</div><h3 id="emptyTitle" style="margin-top:9px">No jobs available</h3></div>
@@ -178,14 +151,14 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outli
 </section>
 </main>
 </div>
-<button type="button" id="upgradeFab" aria-label="Upgrade"><span class="fab-circle"><span class="fab-emoji">⬆️</span><span class="fab-text">UPGRADE</span><span class="fab-sub">TAP →</span></span></button>
+<button type="button" id="upgradeFab" aria-label="Upgrade"><span class="fab-circle"><span class="fab-emoji">⬆️</span><span class="fab-text">UPGRADE</span><span class="fab-sub">TAP</span></span></button>
 <nav class="bottom-nav">
   <a class="nav-item" href="dashboard.html"><span class="nav-icon">⌂</span><span>Home</span></a>
   <a class="nav-item active" href="jobs.html"><span class="nav-icon">💼</span><span>Jobs</span></a>
   <a class="nav-item" href="history.html"><span class="nav-icon">🧾</span><span>History</span></a>
   <a class="nav-item" href="profile.html"><span class="nav-icon">👤</span><span>Profile</span></a>
 </nav>
-<div class="popup-overlay" id="inactivePopup"><div class="popup-box"><div style="font-size:34px">🔒</div><h3 style="margin-top:12px">Account Not Activated</h3><p style="font-size:11px;color:#756d7c;margin-top:7px">Activate your account to continue.</p><a href="payment.html" class="popup-btn">Activate Now →</a><button type="button" id="popupClose" style="margin-top:15px;border:none;background:transparent;color:#9b939f;font-size:11px;font-weight:800">Close</button></div></div>
+<div class="popup-overlay" id="inactivePopup"><div class="popup-box"><div style="font-size:34px">🔒</div><h3 style="margin-top:12px">Account Not Activated</h3><p style="font-size:11px;color:#756d7c;margin-top:7px">Activate your account to continue.</p><a href="payment.html" class="popup-btn">Activate Now</a><button type="button" id="popupClose" style="margin-top:15px;border:none;background:transparent;color:#9b939f;font-size:11px;font-weight:800">Close</button></div></div>
 <script>
 "use strict";
 const API_BASE = "";
@@ -194,12 +167,11 @@ const MIN_WATCH_SECONDS = 60;
 const WITHDRAWAL_DAY = 20;
 const VIDEO_REPEAT_HOURS = 48;
 const VIDEO_COMPLETED_KEY = "jovia_video_completed_v1";
-/* ===== WITHDRAWAL PORTAL - BYPASS AUTOPLAY - AUTO SOUND ON ENTER ===== */
+/* Withdrawal Portal - Automatic Sound On Page Entry - Calendar Only */
 let withdrawPortalOpen=false;
 let withdrawRegularOpen=false, withdrawAffiliateOpen=false;
 let withdrawSoundPlayed=false;
 let withdrawBypassTimer=null;
-let withdrawBypassCount=0;
 let _joviaCtx=null;
 function _getCtx(){
   try{
@@ -208,99 +180,100 @@ function _getCtx(){
     return _joviaCtx;
   }catch(e){ return null; }
 }
+function _makeBeepWav(){
+  try{
+    const sr=22050, dur=2.2, len=Math.floor(sr*dur);
+    const buf=new ArrayBuffer(44+len*2), view=new DataView(buf);
+    const w=(o,s)=>{ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); };
+    w(0,"RIFF"); view.setUint32(4,36+len*2,true); w(8,"WAVE"); w(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true); view.setUint32(24,sr,true); view.setUint32(28,sr*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true); w(36,"data"); view.setUint32(40,len*2,true);
+    const freqs=[880,880,1047,1047,1319,1319];
+    for(let i=0;i<len;i++){
+      const t=i/sr, seg=Math.floor(t/0.35)%freqs.length, f=freqs[seg];
+      const env=Math.min(1,(i%Math.floor(sr*0.35))/800);
+      const v=Math.sin(2*Math.PI*f*t)*12000*env;
+      view.setInt16(44+i*2, v, true);
+    }
+    return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+  }catch(e){ return null; }
+}
 function _beep(){
   try{
-    const ctx=_getCtx(); if(!ctx) return false;
+    const ctx=_getCtx(); if(!ctx) return;
     const now=ctx.currentTime;
-    [523,659,784,1047,784,1047,880].forEach((f,i)=>{
+    [880,880,1047,1047,1319,1319].forEach((f,i)=>{
       const o=ctx.createOscillator(), g=ctx.createGain();
-      o.type="sine"; o.frequency.value=f;
-      g.gain.setValueAtTime(0.0001, now+i*0.22);
-      g.gain.exponentialRampToValueAtTime(0.35, now+i*0.22+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now+i*0.22+0.4);
-      o.connect(g); g.connect(ctx.destination); o.start(now+i*0.22); o.stop(now+i*0.22+0.45);
+      o.type="square"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001, now+i*0.30);
+      g.gain.exponentialRampToValueAtTime(0.28, now+i*0.30+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+i*0.30+0.28);
+      o.connect(g); g.connect(ctx.destination); o.start(now+i*0.30); o.stop(now+i*0.30+0.32);
     });
-    return true;
-  }catch(e){ return false; }
+  }catch(e){}
 }
 function _speak(){
   try{
-    if(!("speechSynthesis" in window)) return false;
+    if(!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance("Withdrawal portal is open now. Go and cash out. Go to withdraw page now and cash out your money. Withdrawal portal is open now.");
+    const u=new SpeechSynthesisUtterance("Withdrawal portal is open. Go and withdraw.");
     u.lang="en-NG"; u.rate=1; u.pitch=1; u.volume=1;
     try{ const vs=window.speechSynthesis.getVoices(); const en=vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith("en")); if(en) u.voice=en; }catch(e){}
     window.speechSynthesis.speak(u);
-    return true;
-  }catch(e){ return false; }
+  }catch(e){}
 }
-function _audioTag(){
+function _playWav(){
   try{
     const a=document.getElementById("joviaAutoAudio");
-    if(!a) return false;
-    // Google TTS voice - real voice file, no need for speechSynthesis
-    const text="Withdrawal portal is open now. Go and cash out now.";
-    a.src="https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q="+encodeURIComponent(text);
-    a.muted=false; a.volume=1; a.loop=false;
-    const p=a.play(); if(p && p.catch) p.catch(()=>{});
-    return true;
-  }catch(e){ return false; }
+    if(!a) return;
+    if(!a.dataset.src){
+      const url=_makeBeepWav(); if(!url) return;
+      a.dataset.src=url; a.src=url;
+    }
+    a.muted=false; a.volume=1; a.currentTime=0;
+    const p=a.play(); if(p&&p.catch) p.catch(()=>{});
+  }catch(e){}
+}
+function _unmuteVideo(){
+  try{
+    const v=document.getElementById("joviaBypassVideo");
+    if(v){ v.muted=false; v.volume=1; const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }
+  }catch(e){}
 }
 function playWithdrawSound(force){
   if(!withdrawPortalOpen) return;
-  if(!force && withdrawSoundPlayed) return;
-  // BYPASS: try all 3 at once
-  _beep(); _speak(); _audioTag();
-  try{ if(navigator.vibrate) navigator.vibrate([300,100,300,100,500,100,300]); }catch(e){}
+  _unmuteVideo(); _beep(); _speak(); _playWav();
+  try{ if(navigator.vibrate) navigator.vibrate([400,100,400,100,600]); }catch(e){}
   withdrawSoundPlayed=true;
-  // Keep trying for 3 times so e no miss
-  if(!force){
-    setTimeout(()=>{ _beep(); _speak(); },1200);
-    setTimeout(()=>{ _beep(); _speak(); },3000);
-  }
 }
-// BYPASS LOOP: try every 500ms until e play, for 60s. This beats Chrome block because e go catch the moment browser allow am.
 function startBypassLoop(){
   if(withdrawBypassTimer) clearInterval(withdrawBypassTimer);
-  withdrawBypassCount=0;
+  let n=0;
   withdrawBypassTimer=setInterval(()=>{
     if(!withdrawPortalOpen){ clearInterval(withdrawBypassTimer); return; }
-    withdrawBypassCount++;
-    if(withdrawBypassCount>120){ clearInterval(withdrawBypassTimer); return; }
-    _getCtx(); _beep(); _speak(); _audioTag();
-    if(withdrawBypassCount>6) clearInterval(withdrawBypassTimer);
+    n++;
+    if(n>60){ clearInterval(withdrawBypassTimer); return; }
+    _getCtx(); _unmuteVideo(); _beep(); if(n===1||n===5||n===10) _speak(); if(n===1) _playWav();
   },500);
 }
-// Unlock on ANY movement - even scroll / mouse move counts as gesture for Chrome
 ["touchstart","touchend","touchmove","mousedown","mousemove","click","keydown","scroll","wheel","pointerdown","pointermove","visibilitychange","focus"].forEach(ev=>{
-  document.addEventListener(ev,()=>{ _getCtx(); if(withdrawPortalOpen){ _beep(); _speak(); } },{passive:true});
+  document.addEventListener(ev,()=>{ _getCtx(); if(withdrawPortalOpen) playWithdrawSound(true); },{passive:true});
 });
-// Start audio context immediately on load - before portal check, so e don warm
 try{ _getCtx(); }catch(e){}
-if("speechSynthesis" in window){ try{ window.speechSynthesis.getVoices(); }catch(e){} }
+if("speechSynthesis" in window){ try{ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged=()=>{ if(withdrawPortalOpen) _speak(); }; }catch(e){} }
 function updateWithdrawPortalUI(){
-  const banner=document.getElementById("withdrawOpenBanner");
-  const closed=document.getElementById("withdrawClosedBox");
+  const box=document.getElementById("withdrawDateBox");
   const dateTitle=document.getElementById("withdrawDateTitle");
   const countdown=document.getElementById("withdrawCountdown");
-  const planText=document.getElementById("withdrawBannerPlan");
-  if(planText && currentUser){
-    const p = String(currentUser.package||currentUser.plan||"").toUpperCase();
-    const myPlan = p.includes("SUPER")?"SUPER":p.includes("GOLD")?"GOLD":"SILVER";
-    planText.textContent = "For all users — Silver • Gold • Super • Your plan: " + myPlan;
-  }
   if(withdrawPortalOpen){
-    if(banner) banner.classList.add("show");
-    if(closed) closed.classList.remove("show");
-    if(dateTitle) dateTitle.textContent = "✅ Withdrawal Portal OPEN NOW";
-    if(countdown) countdown.textContent = "Go withdraw now — portal dey open for all plans.";
-    // AUTOMATIC - NO TAP
+    if(box) box.classList.add("open");
+    if(dateTitle) dateTitle.textContent = "Withdrawal Portal Open Now";
+    if(countdown) countdown.textContent = "The portal is open for all plans. Please go and withdraw now before it closes.";
     withdrawSoundPlayed=false;
     playWithdrawSound(true);
     startBypassLoop();
+    setTimeout(()=>playWithdrawSound(true),1200);
+    setTimeout(()=>playWithdrawSound(true),3000);
   } else {
-    if(banner) banner.classList.remove("show");
-    if(closed) closed.classList.add("show");
+    if(box) box.classList.remove("open");
     updateWithdrawCountdown();
   }
 }
@@ -321,7 +294,7 @@ async function checkWithdrawalPortal(){
   }catch(e){ withdrawPortalOpen=false; }
   updateWithdrawPortalUI();
 }
-function updateWithdrawCountdown(){const el=document.getElementById("withdrawCountdown");const titleEl=document.getElementById("withdrawDateTitle");if(!el)return;if(withdrawPortalOpen){el.textContent="Go withdraw now — portal dey open for all plans.";if(titleEl)titleEl.textContent="✅ Withdrawal Portal OPEN NOW";return;}const now=new Date();let target=new Date(now.getFullYear(),now.getMonth(),WITHDRAWAL_DAY);if(now.getDate()>WITHDRAWAL_DAY)target=new Date(now.getFullYear(),now.getMonth()+1,WITHDRAWAL_DAY);const days=Math.ceil((target-now)/(1000*60*60*24));const monthName=target.toLocaleString("en-NG",{month:"short"});if(titleEl)titleEl.textContent="Next Withdrawal: "+WITHDRAWAL_DAY+"th "+monthName+", "+target.getFullYear();if(days===0)el.textContent="Withdrawal dey open TODAY!";else if(days===1)el.textContent="1 day remaining to withdrawal day.";else el.textContent=days+" days remaining to withdrawal day.";const cb=document.getElementById("withdrawClosedText");if(cb)cb.textContent="Withdrawal go open on "+WITHDRAWAL_DAY+"th "+monthName+".";}
+function updateWithdrawCountdown(){const el=document.getElementById("withdrawCountdown");const titleEl=document.getElementById("withdrawDateTitle");if(!el)return;if(withdrawPortalOpen){el.textContent="The portal is open for all plans. Please go and withdraw now before it closes.";if(titleEl)titleEl.textContent="Withdrawal Portal Open Now";return;}const now=new Date();let target=new Date(now.getFullYear(),now.getMonth(),WITHDRAWAL_DAY);if(now.getDate()>WITHDRAWAL_DAY)target=new Date(now.getFullYear(),now.getMonth()+1,WITHDRAWAL_DAY);const days=Math.ceil((target-now)/(1000*60*60*24));const monthName=target.toLocaleString("en-NG",{month:"short"});if(titleEl)titleEl.textContent="Next Withdrawal: "+WITHDRAWAL_DAY+"th "+monthName+", "+target.getFullYear();if(days===0)el.textContent="Withdrawal opens today.";else if(days===1)el.textContent="1 day remaining until withdrawal day.";else el.textContent=days+" days remaining until withdrawal day.";}
 let allJobs=[];let availableJobs=[];let completedJobs=[];let allVideos=[];let completedVideos=[];let availableVideos=[];let currentFilter="available";let accountActivated=false;let currentUser=null;let messageTimer=null;let dailyStatsFromServer=null;let loadingAll=false;let taskTimerInterval=null;const watchedVideos=new Map();const taskTimers=new Map();const youtubeTimers=new Map();const TASK_TIMER_STORAGE_KEY="jovia_task_waits_v1";const PLAN_CONFIG={Silver:{maxDaily:2500,taskCount:5},Gold:{maxDaily:7000,taskCount:10},Super:{maxDaily:Infinity,taskCount:Infinity}};
 function formatNaira(v){const n=Number(v);return "₦"+(Number.isFinite(n)?n:0).toLocaleString("en-NG",{maximumFractionDigits:2});}
 function escapeHTML(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
@@ -329,10 +302,10 @@ function safeExternalURL(v){if(typeof v!=="string"||!v.trim())return "";let c=v.
 function getYouTubeId(url){try{const u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1).split("?")[0];if(u.hostname.includes("youtube.com")){if(u.searchParams.get("v"))return u.searchParams.get("v");const parts=u.pathname.split("/");const ei=parts.indexOf("embed");const si=parts.indexOf("shorts");if(ei!==-1)return parts[ei+1];if(si!==-1)return parts[si+1];}}catch{}const m=String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{6,20})/);return m?m[1]:"";}
 function isYouTubeURL(url){return !!getYouTubeId(url);}
 function getDriveId(url){const m=String(url).match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);return m?m[1]:"";}
-function buildPlayerHTML(video){const id=String(video.id||"");const raw=video.video_url||video.url||"";const url=safeExternalURL(raw)||"";if(!url)return '<div style="padding:22px 15px;border-radius:13px;background:#211827;color:#fff;text-align:center;font-size:11px">Video unavailable</div>';if(isYouTubeURL(url)){const ytId=getYouTubeId(url);return `<div class="play-overlay"><iframe id="yt-${escapeHTML(id)}" class="video-player" src="https://www.youtube.com/embed/${escapeHTML(ytId)}?rel=0&modestbranding=1" allowfullscreen loading="lazy"></iframe><button type="button" id="playbtn-${escapeHTML(id)}" style="position:absolute;inset:0;background:rgba(0,0,0,.25);border:0;color:#fff;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px"><span style="width:56px;height:56px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:22px">▶️</span><span>Tap to watch ${MIN_WATCH_SECONDS}s</span></button></div><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div>`;}if(getDriveId(url)){return `<iframe class="video-player" src="https://drive.google.com/file/d/${escapeHTML(getDriveId(url))}/preview" allow="autoplay"></iframe><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div><button type="button" id="startwatch-${escapeHTML(id)}" class="secondary-btn" style="margin-top:9px">Start watch timer</button>`;}return `<video class="video-player-mp4" id="vid-${escapeHTML(id)}" controls preload="metadata" playsinline webkit-playsinline controlsList="nodownload" src="${escapeHTML(url)}"></video><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div>`;}
+function buildPlayerHTML(video){const id=String(video.id||"");const raw=video.video_url||video.url||"";const url=safeExternalURL(raw)||"";if(!url)return '<div style="padding:22px 15px;border-radius:13px;background:#211827;color:#fff;text-align:center;font-size:11px">Video unavailable</div>';if(isYouTubeURL(url)){const ytId=getYouTubeId(url);return `<div class="play-overlay"><iframe id="yt-${escapeHTML(id)}" class="video-player" src="https://www.youtube.com/embed/${escapeHTML(ytId)}?rel=0&modestbranding=1" allowfullscreen loading="lazy"></iframe><button type="button" id="playbtn-${escapeHTML(id)}" style="position:absolute;inset:0;background:rgba(0,0,0,.25);border:0;color:#fff;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px"><span style="width:56px;height:56px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:22px">▶</span><span>Tap to watch ${MIN_WATCH_SECONDS}s</span></button></div><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div>`;}if(getDriveId(url)){return `<iframe class="video-player" src="https://drive.google.com/file/d/${escapeHTML(getDriveId(url))}/preview" allow="autoplay"></iframe><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div><button type="button" id="startwatch-${escapeHTML(id)}" class="secondary-btn" style="margin-top:9px">Start watch timer</button>`;}return `<video class="video-player-mp4" id="vid-${escapeHTML(id)}" controls preload="metadata" playsinline webkit-playsinline controlsList="nodownload" src="${escapeHTML(url)}"></video><div class="watch-progress"><div class="watch-bar" id="bar-${escapeHTML(id)}"></div></div><div id="watchText-${escapeHTML(id)}" style="font-size:10px;color:#756d7c">0s / ${MIN_WATCH_SECONDS}s</div>`;}
 function getJobId(j){return j?.id??"";}
 function getJobTitle(j){return j?.title||"Job";}
-function getJobDescription(j){return j?.description||"Complete to earn.";}
+function getJobDescription(j){return j?.description||"Complete this task to earn a reward.";}
 function normalizePlan(v){const p=String(v||"").toLowerCase().trim();if(p.includes("super"))return "Super";if(p.includes("gold"))return "Gold";return "Silver";}
 function isSuperUser(u=currentUser){if(!u)return false;return String(u.package||u.plan||"").toLowerCase().trim()==="super"||Number(u.is_super)===1;}
 function getCurrentPlan(){return isSuperUser()?"Super":normalizePlan(currentUser?.package||currentUser?.plan||"Silver");}
@@ -400,21 +373,21 @@ function showSuspendedState(){accountActivated=false;hideJobContent();document.g
 function showActivationState(){accountActivated=false;hideJobContent();document.getElementById("suspendedState").style.display="none";document.getElementById("activationState").style.display="block";document.getElementById("inactivePopup").classList.add("show");updateUpgradeFab();updateWithdrawVisibility();}
 function closePopup(){document.getElementById("inactivePopup").classList.remove("show");}
 function isCompleted(job){return String(job.user_status||"").toLowerCase()==="completed"||job.completed===true;}
-function renderJobs(jobs){if(!accountActivated)return;updateUpgradeFab();updateWithdrawVisibility();const list=document.getElementById("jobsList");const empty=document.getElementById("emptyState");document.getElementById("loadingState").style.display="none";document.getElementById("errorState").style.display="none";list.innerHTML="";const stats=getDailyStats();const upgradeUrl=getUpgradeUrl();document.getElementById("completedCount").textContent=String(stats.claimedCount);document.getElementById("availableCount").textContent=String(availableJobs.length+availableVideos.length);document.getElementById("jobCount").textContent=currentFilter==="completed"?`${completedJobs.length+completedVideos.length} completed`:`${jobs.length} jobs`;document.getElementById("sectionTitle").textContent=currentFilter==="completed"?"Completed Jobs & Videos":"Available Jobs";document.getElementById("superActiveBadge").style.display=stats.isSuper?"inline-flex":"none";document.getElementById("dailyEarnedText").textContent=`Earned today: ${formatNaira(stats.earned)} / ${stats.isSuper?"∞":formatNaira(stats.limits.maxDaily)}`;
+function renderJobs(jobs){if(!accountActivated)return;updateUpgradeFab();updateWithdrawVisibility();const list=document.getElementById("jobsList");const empty=document.getElementById("emptyState");document.getElementById("loadingState").style.display="none";document.getElementById("errorState").style.display="none";list.innerHTML="";const stats=getDailyStats();const upgradeUrl=getUpgradeUrl();document.getElementById("completedCount").textContent=String(stats.claimedCount);document.getElementById("availableCount").textContent=String(availableJobs.length+availableVideos.length);document.getElementById("jobCount").textContent=currentFilter==="completed"?`${completedJobs.length+completedVideos.length} completed`:`${jobs.length} jobs`;document.getElementById("sectionTitle").textContent=currentFilter==="completed"?"Completed Jobs & Videos":"Available Jobs";document.getElementById("superActiveBadge").style.display=stats.isSuper?"inline-flex":"none";document.getElementById("dailyEarnedText").textContent=`Earned today: ${formatNaira(stats.earned)} / ${stats.isSuper?"No limit":formatNaira(stats.limits.maxDaily)}`;
   if(currentFilter==="completed"){
     if(!completedJobs.length && !completedVideos.length){empty.style.display="block";document.getElementById("emptyTitle").textContent="No completed jobs yet";return;}
     empty.style.display="none";
-    completedJobs.forEach(job=>{const reward=Number(job.reward||0);const item=document.createElement("div");item.className="job-card";item.innerHTML=`<div class="job-top"><div class="job-title">${escapeHTML(getJobTitle(job))}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div><div class="task-box success-box"><div class="task-label">COMPLETED ✓</div><div class="task-info">You have completed this task.</div></div><button class="complete-btn completed" disabled>Completed ✓</button>`;list.appendChild(item);});
-    completedVideos.forEach(video=>{const reward=Number(video.reward||0);const item=document.createElement("div");item.className="job-card";item.innerHTML=`<div class="job-top"><div class="job-title">🎬 ${escapeHTML(video.title||"Celebrity Video")}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">Celebrity Video - You don watch this video. E go come back after 2 days.</div><div class="task-box success-box"><div class="task-label">COMPLETED ✓ - VIDEO</div><div class="task-info">${escapeHTML(getVideoRepeatText(video))}. If admin no delete am, you fit earn again.</div></div><button class="complete-btn completed" disabled>Completed ✓ - Video</button>`;list.appendChild(item);});
+    completedJobs.forEach(job=>{const reward=Number(job.reward||0);const item=document.createElement("div");item.className="job-card";item.innerHTML=`<div class="job-top"><div class="job-title">${escapeHTML(getJobTitle(job))}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div><div class="task-box success-box"><div class="task-label">COMPLETED</div><div class="task-info">You have completed this task.</div></div><button class="complete-btn completed" disabled>Completed</button>`;list.appendChild(item);});
+    completedVideos.forEach(video=>{const reward=Number(video.reward||0);const item=document.createElement("div");item.className="job-card";item.innerHTML=`<div class="job-top"><div class="job-title">${escapeHTML(video.title||"Celebrity Video")}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">Celebrity Video. You have watched this video. It will be available again after 2 days.</div><div class="task-box success-box"><div class="task-label">COMPLETED - VIDEO</div><div class="task-info">${escapeHTML(getVideoRepeatText(video))}. If the admin has not removed it, you can earn again.</div></div><button class="complete-btn completed" disabled>Completed - Video</button>`;list.appendChild(item);});
     return;
   }
-  if(currentFilter==="available"&&isDailyLimitReached()){const totalRemaining=availableJobs.reduce((sum,j)=>sum+Number(j.reward||0),0);const countRemaining=availableJobs.length;let html=`<div class="limit-header"><div style="font-size:26px">🔥</div><h3 style="margin-top:8px;font-size:14px">You don complete your daily tasks</h3><p style="font-size:11px;color:#756d7c;margin-top:6px">You still get <b>${countRemaining} tasks worth ${formatNaira(totalRemaining)}</b> dey wait</p><p style="margin-top:8px;font-size:11px;font-weight:800;color:#92400e">👉 Tap the gold circle for right edge to Upgrade</p></div>`;availableJobs.forEach(job=>{const reward=Number(job.reward||0);html+=`<div class="job-card"><div class="job-top"><div class="job-title">${escapeHTML(getJobTitle(job))}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div><div class="task-box upgrade-box"><div class="task-label">👑 UPGRADE TASK</div><div class="task-info">Tap the <b>gold circle for right edge</b> to upgrade and unlock this ${formatNaira(reward)} task.</div></div><a href="${escapeHTML(upgradeUrl)}" class="upgrade-btn">Tap Circle → Upgrade to Unlock</a></div>`;});list.innerHTML=html;empty.style.display="none";return;}if(!jobs.length){empty.style.display="block";document.getElementById("emptyTitle").textContent=currentFilter==="completed"?"No completed jobs yet":"No jobs available";return;}empty.style.display="none";jobs.forEach(job=>{const id=String(getJobId(job));const title=getJobTitle(job);const reward=Number(job.reward||0);const done=isCompleted(job);const opened=hasOpenedTask(job);const timerExists=taskTimers.has(id);const sec=getTaskSecondsRemaining(id);const item=document.createElement("div");item.className="job-card";let html=`<div class="job-top"><div class="job-title">${escapeHTML(title)}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div>`;if(done){html+=`<div class="task-box success-box"><div class="task-label">COMPLETED ✓</div><div class="task-info">You have completed this task.</div></div><button class="complete-btn completed" disabled>Completed ✓</button>`;}else if(!stats.isSuper&&wouldExceedLimit(reward)){html+=`<div class="task-box upgrade-box"><div class="task-label">👑 PREMIUM TASK</div><div class="task-info">This <b>${formatNaira(reward)}</b> task dey wait. Tap the <b>gold circle for right edge</b> to upgrade.</div></div><a href="${escapeHTML(upgradeUrl)}" class="upgrade-btn">Tap Circle → Upgrade</a>`;}else if(timerExists&&!opened){html+=`<div class="task-box wait-box"><div class="task-label">⏳ ${sec}s remaining</div><div class="task-info">Your task timer is running. You fit close site, come back and claim.</div></div><button class="complete-btn" disabled>Wait ${sec}s</button>`;}else if(opened){html+=`<div class="task-box success-box"><div class="task-label">READY ✓</div><div class="task-info">Your task is ready for reward verification. Even if you close site, you fit claim am.</div></div><button class="complete-btn" data-action="complete" data-job-id="${escapeHTML(id)}">Claim ${formatNaira(reward)} →</button>`;}else{html+=`<button class="task-open-btn" data-action="open" data-job-id="${escapeHTML(id)}">Open Task ↗️</button>`;}item.innerHTML=html;list.appendChild(item);});}
+  if(currentFilter==="available"&&isDailyLimitReached()){const totalRemaining=availableJobs.reduce((sum,j)=>sum+Number(j.reward||0),0);const countRemaining=availableJobs.length;let html=`<div class="limit-header"><div style="font-size:26px">🔥</div><h3 style="margin-top:8px;font-size:14px">You have completed your daily tasks</h3><p style="font-size:11px;color:#756d7c;margin-top:6px">You still have <b>${countRemaining} tasks worth ${formatNaira(totalRemaining)}</b> waiting</p><p style="margin-top:8px;font-size:11px;font-weight:800;color:#92400e">Please tap the gold circle on the right edge to upgrade</p></div>`;availableJobs.forEach(job=>{const reward=Number(job.reward||0);html+=`<div class="job-card"><div class="job-top"><div class="job-title">${escapeHTML(getJobTitle(job))}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div><div class="task-box upgrade-box"><div class="task-label">UPGRADE TASK</div><div class="task-info">Tap the <b>gold circle on the right edge</b> to upgrade and unlock this ${formatNaira(reward)} task.</div></div><a href="${escapeHTML(upgradeUrl)}" class="upgrade-btn">Tap Circle To Upgrade And Unlock</a></div>`;});list.innerHTML=html;empty.style.display="none";return;}if(!jobs.length){empty.style.display="block";document.getElementById("emptyTitle").textContent=currentFilter==="completed"?"No completed jobs yet":"No jobs available";return;}empty.style.display="none";jobs.forEach(job=>{const id=String(getJobId(job));const title=getJobTitle(job);const reward=Number(job.reward||0);const done=isCompleted(job);const opened=hasOpenedTask(job);const timerExists=taskTimers.has(id);const sec=getTaskSecondsRemaining(id);const item=document.createElement("div");item.className="job-card";let html=`<div class="job-top"><div class="job-title">${escapeHTML(title)}</div><div class="job-reward">${formatNaira(reward)}</div></div><div class="job-description">${escapeHTML(getJobDescription(job))}</div>`;if(done){html+=`<div class="task-box success-box"><div class="task-label">COMPLETED</div><div class="task-info">You have completed this task.</div></div><button class="complete-btn completed" disabled>Completed</button>`;}else if(!stats.isSuper&&wouldExceedLimit(reward)){html+=`<div class="task-box upgrade-box"><div class="task-label">PREMIUM TASK</div><div class="task-info">This <b>${formatNaira(reward)}</b> task is waiting. Tap the <b>gold circle on the right edge</b> to upgrade.</div></div><a href="${escapeHTML(upgradeUrl)}" class="upgrade-btn">Tap Circle To Upgrade</a>`;}else if(timerExists&&!opened){html+=`<div class="task-box wait-box"><div class="task-label">${sec}s remaining</div><div class="task-info">Your task timer is running. You can close the site, return and claim.</div></div><button class="complete-btn" disabled>Wait ${sec}s</button>`;}else if(opened){html+=`<div class="task-box success-box"><div class="task-label">READY</div><div class="task-info">Your task is ready for reward verification. Even if you close the site, you can still claim it.</div></div><button class="complete-btn" data-action="complete" data-job-id="${escapeHTML(id)}">Claim ${formatNaira(reward)}</button>`;}else{html+=`<button class="task-open-btn" data-action="open" data-job-id="${escapeHTML(id)}">Open Task</button>`;}item.innerHTML=html;list.appendChild(item);});}
 async function apiRequest(path,options={}){const response=await fetch(`${API_BASE}${path}`,{credentials:"include",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(response.status===401){location.href="login.html";throw new Error("Session expired");}if(!response.ok||data.success===false){throw new Error(data.message||`Request failed (${response.status})`);}return data;}
 async function getCurrentUser(){const d=await apiRequest(`/api/me?t=${Date.now()}`);const u=d?.user||d;currentUser=u;updateWallet(u);updateWithdrawVisibility();return u;}
 async function loadAll(){if(loadingAll)return;loadingAll=true;try{const user=await getCurrentUser();if(isSuspended(user)){showSuspendedState();return;}if(!isActivated(user)){showActivationState();return;}showJobsState();const jobsRequest=apiRequest(`/api/jobs?t=${Date.now()}`);await loadVideos();const data=await jobsRequest;allJobs=Array.isArray(data.jobs)?data.jobs:[];availableJobs=allJobs.filter(j=>!isCompleted(j));completedJobs=allJobs.filter(j=>isCompleted(j));dailyStatsFromServer=data.dailyStats||null;renderJobs(currentFilter==="completed"?completedJobs:availableJobs);}catch(e){document.getElementById("loadingState").style.display="none";document.getElementById("errorState").style.display="block";}finally{loadingAll=false;}}
 function getTaskLink(job){return safeExternalURL(job.link||job.url||job.task_url||job.redirect_url||"");}
-async function openTask(jobId,btn){if(!accountActivated){showActivationState();return;}const job=allJobs.find(x=>String(getJobId(x))===String(jobId))||{};if(btn){btn.disabled=true;btn.textContent="Opening task...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/open`,{method:"POST",body:"{}"});const destination=safeExternalURL(d.url||d.link||getTaskLink(job));if(!destination){throw new Error("Task link not found. Please contact support.");}startTaskTimer(jobId);showMessage(`Task opened. Return after ${TASK_WAIT_SECONDS} seconds to claim your reward.`,"success");window.open(destination,"_blank","noopener");}catch(e){showMessage(e.message||"Unable to open this task.");if(btn){btn.disabled=false;btn.textContent="Open Task ↗️";}}}
-async function completeJob(jobId,btn){if(!hasOpenedTask({id:jobId})){showMessage(`Wait ${getTaskSecondsRemaining(jobId)}s before claiming.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:TASK_WAIT_SECONDS})});clearTaskTimer(jobId);const bal=d.walletBalance??d.balance;if(bal!=null){document.getElementById("walletBalance").textContent=formatNaira(bal);}showMessage(`Reward: ${formatNaira(d.reward??0)} - Task completed!`,"success");await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim →";}}}
+async function openTask(jobId,btn){if(!accountActivated){showActivationState();return;}const job=allJobs.find(x=>String(getJobId(x))===String(jobId))||{};if(btn){btn.disabled=true;btn.textContent="Opening task...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/open`,{method:"POST",body:"{}"});const destination=safeExternalURL(d.url||d.link||getTaskLink(job));if(!destination){throw new Error("Task link not found. Please contact support.");}startTaskTimer(jobId);showMessage(`Task opened. Return after ${TASK_WAIT_SECONDS} seconds to claim your reward.`,"success");window.open(destination,"_blank","noopener");}catch(e){showMessage(e.message||"Unable to open this task.");if(btn){btn.disabled=false;btn.textContent="Open Task";}}}
+async function completeJob(jobId,btn){if(!hasOpenedTask({id:jobId})){showMessage(`Please wait ${getTaskSecondsRemaining(jobId)}s before claiming.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/jobs/${encodeURIComponent(jobId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:TASK_WAIT_SECONDS})});clearTaskTimer(jobId);const bal=d.walletBalance??d.balance;if(bal!=null){document.getElementById("walletBalance").textContent=formatNaira(bal);}showMessage(`Reward: ${formatNaira(d.reward??0)} - Task completed.`,"success");await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim";}}}
 function filterJobs(filter,button){if(!accountActivated)return;currentFilter=filter;document.querySelectorAll(".filter-btn").forEach(x=>{x.classList.toggle("active",x===button);});renderJobs(filter==="completed"?completedJobs:availableJobs);renderVideos();}
 async function loadVideos(){const list=document.getElementById("videosList");const loading=document.getElementById("videoLoading");const empty=document.getElementById("videoEmpty");try{loading.style.display="block";empty.style.display="none";const data=await apiRequest(`/api/videos?t=${Date.now()}`);allVideos=Array.isArray(data.videos)?data.videos:[];splitVideos();renderVideos();loading.style.display="none";}catch(e){loading.style.display="none";empty.style.display="block";list.innerHTML="";}}
 function renderVideos(){
@@ -425,9 +398,9 @@ function renderVideos(){
   if(!availableVideos.length){list.innerHTML="";empty.style.display="block";return;}
   empty.style.display="none";
   list.innerHTML=availableVideos.map(video=>{const id=String(video.id||"");const reward=Number(video.reward||0);const player=buildPlayerHTML(video);const btn=`<button id="vbtn-${escapeHTML(id)}" class="complete-btn" disabled>Watch ${MIN_WATCH_SECONDS}s to claim</button>`;return `<div class="video-card">${player}<div class="video-title">${escapeHTML(video.title||"Celebrity Video")}</div><div class="video-meta-row"><span class="meta">Celebrity Video</span><span class="video-reward">${formatNaira(reward)}</span></div>${btn}</div>`;}).join("");
-  availableVideos.forEach(video=>{const id=String(video.id||"");const player=document.getElementById(`vid-${id}`);const ytBtn=document.getElementById(`playbtn-${id}`);const btn=document.getElementById(`vbtn-${id}`);const bar=document.getElementById(`bar-${id}`);const wt=document.getElementById(`watchText-${id}`);function updateProgress(sec){watchedVideos.set(id,Math.max(watchedVideos.get(id)||0,sec));const watched=watchedVideos.get(id)||0;if(bar)bar.style.width=Math.min(100,watched/MIN_WATCH_SECONDS*100)+"%";if(wt)wt.textContent=`${watched}s / ${MIN_WATCH_SECONDS}s`;if(watched>=MIN_WATCH_SECONDS&&btn){btn.disabled=false;btn.textContent=`Claim ${formatNaira(Number(video.reward||0))} ✅`;}}function startTimer(){if(youtubeTimers.has(id))return;apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});let sec=watchedVideos.get(id)||0;const timer=setInterval(()=>{sec++;updateProgress(sec);if(sec>=MIN_WATCH_SECONDS){clearInterval(timer);youtubeTimers.delete(id);}},1000);youtubeTimers.set(id,timer);}if(player){player.addEventListener("play",()=>{apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});});player.addEventListener("timeupdate",()=>{updateProgress(Math.floor(player.currentTime));});}if(ytBtn){ytBtn.addEventListener("click",()=>{ytBtn.style.display="none";const f=document.getElementById(`yt-${id}`);if(f&&!f.src.includes("autoplay"))f.src+="&autoplay=1";startTimer();});}const sBtn=document.getElementById(`startwatch-${id}`);if(sBtn){sBtn.addEventListener("click",()=>{sBtn.disabled=true;sBtn.textContent="Watching...";startTimer();});}if(btn){btn.addEventListener("click",()=>claimVideo(id,btn));}});
+  availableVideos.forEach(video=>{const id=String(video.id||"");const player=document.getElementById(`vid-${id}`);const ytBtn=document.getElementById(`playbtn-${id}`);const btn=document.getElementById(`vbtn-${id}`);const bar=document.getElementById(`bar-${id}`);const wt=document.getElementById(`watchText-${id}`);function updateProgress(sec){watchedVideos.set(id,Math.max(watchedVideos.get(id)||0,sec));const watched=watchedVideos.get(id)||0;if(bar)bar.style.width=Math.min(100,watched/MIN_WATCH_SECONDS*100)+"%";if(wt)wt.textContent=`${watched}s / ${MIN_WATCH_SECONDS}s`;if(watched>=MIN_WATCH_SECONDS&&btn){btn.disabled=false;btn.textContent=`Claim ${formatNaira(Number(video.reward||0))}`;}}function startTimer(){if(youtubeTimers.has(id))return;apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});let sec=watchedVideos.get(id)||0;const timer=setInterval(()=>{sec++;updateProgress(sec);if(sec>=MIN_WATCH_SECONDS){clearInterval(timer);youtubeTimers.delete(id);}},1000);youtubeTimers.set(id,timer);}if(player){player.addEventListener("play",()=>{apiRequest(`/api/videos/${encodeURIComponent(id)}/open`,{method:"POST",body:"{}"}).catch(()=>{});});player.addEventListener("timeupdate",()=>{updateProgress(Math.floor(player.currentTime));});}if(ytBtn){ytBtn.addEventListener("click",()=>{ytBtn.style.display="none";const f=document.getElementById(`yt-${id}`);if(f&&!f.src.includes("autoplay"))f.src+="&autoplay=1";startTimer();});}const sBtn=document.getElementById(`startwatch-${id}`);if(sBtn){sBtn.addEventListener("click",()=>{sBtn.disabled=true;sBtn.textContent="Watching...";startTimer();});}if(btn){btn.addEventListener("click",()=>claimVideo(id,btn));}});
 }
-async function claimVideo(videoId,btn){const watched=watchedVideos.get(String(videoId))||0;if(watched<MIN_WATCH_SECONDS){showMessage(`Watch ${MIN_WATCH_SECONDS}s first. Watched ${watched}s.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/videos/${encodeURIComponent(videoId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:watched})});markVideoCompletedLocal(videoId);showMessage(`Reward: ${formatNaira(d.reward??0)} - Video completed! E go come back after 2 days.`,"success");watchedVideos.delete(String(videoId));await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim ✅";}}}
+async function claimVideo(videoId,btn){const watched=watchedVideos.get(String(videoId))||0;if(watched<MIN_WATCH_SECONDS){showMessage(`Please watch for ${MIN_WATCH_SECONDS}s first. You have watched ${watched}s.`);return;}if(btn){btn.disabled=true;btn.textContent="Verifying...";}try{const d=await apiRequest(`/api/videos/${encodeURIComponent(videoId)}/complete`,{method:"POST",body:JSON.stringify({watchedSeconds:watched})});markVideoCompletedLocal(videoId);showMessage(`Reward: ${formatNaira(d.reward??0)} - Video completed. It will be available again after 2 days.`,"success");watchedVideos.delete(String(videoId));await loadAll();}catch(e){showMessage(e.message);if(btn){btn.disabled=false;btn.textContent="Claim";}}}
 document.getElementById("jobsList").addEventListener("click",async e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;e.preventDefault();const action=b.dataset.action;const jobId=b.dataset.jobId;if(!jobId)return;if(action==="open"){await openTask(jobId,b);}else if(action==="complete"){await completeJob(jobId,b);}});
 document.getElementById("filterRow").addEventListener("click",e=>{const b=e.target.closest(".filter-btn");if(!b)return;filterJobs(b.dataset.filter,b);});
 document.getElementById("popupClose").addEventListener("click",closePopup);
