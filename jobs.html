@@ -28,6 +28,21 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .message.success{display:block;background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
 .message.error-message{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
 .message.info-message{display:block;background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.withdraw-banner{display:none;margin:0 0 18px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#15803d,#16a34a 55%,#22c55e);color:#fff;box-shadow:0 14px 30px rgba(21,128,61,.28);border:1px solid #bbf7d0;position:relative;overflow:hidden;animation:withdrawPulse 1.8s infinite}
+.withdraw-banner.show{display:block}
+@keyframes withdrawPulse{0%{box-shadow:0 14px 30px rgba(21,128,61,.28)}50%{box-shadow:0 14px 34px rgba(21,128,61,.45)}100%{box-shadow:0 14px 30px rgba(21,128,61,.28)}}
+.withdraw-banner-top{display:flex;align-items:center;gap:10px}
+.withdraw-banner-dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.25);animation:dotBlink 1.2s infinite}
+@keyframes dotBlink{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
+.withdraw-banner-live{font-size:9px;font-weight:900;letter-spacing:1.5px;background:rgba(255,255,255,.22);padding:5px 9px;border-radius:20px}
+.withdraw-banner h2{font-size:19px;font-weight:900;line-height:1.3;margin:11px 0 6px}
+.withdraw-banner p{font-size:11.5px;line-height:1.7;color:#eafff1}
+.withdraw-banner-actions{display:flex;gap:9px;margin-top:14px}
+.withdraw-go-btn{flex:1.6;border:0;background:#ffc400;color:#241900;padding:14px;border-radius:13px;font-size:12px;font-weight:900;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.withdraw-sound-btn{flex:1;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.18);color:#fff;padding:14px;border-radius:13px;font-size:11px;font-weight:900}
+.withdraw-banner-plan{margin-top:10px;font-size:10px;color:#d1fae5;font-weight:700}
+.withdraw-closed-box{display:none;margin:0 0 18px;padding:14px 15px;border-radius:15px;background:#fff7ed;border:1px solid #fde68a;color:#92400e;font-size:11px;line-height:1.7}
+.withdraw-closed-box.show{display:block}
 .summary-card{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,#20002f 0%,#3b0758 60%,#602585 100%);border:1px solid rgba(255,255,255,.08);border-radius:23px;padding:22px;margin:22px 0;box-shadow:0 15px 34px rgba(59,7,88,.17)}
 .summary-card:before{content:"";position:absolute;width:210px;height:210px;right:-85px;top:-115px;border-radius:50%;background:rgba(255,255,255,.055);pointer-events:none}
 .summary-card:after{content:"";position:absolute;width:120px;height:120px;right:65px;bottom:-85px;border-radius:50%;background:rgba(255,196,0,.055);pointer-events:none}
@@ -107,15 +122,29 @@ a{text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 #upgradeFab:active .fab-circle{transform:scale(.96)}
 button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outline-offset:3px}
 @media(hover:hover){.task-open-btn:hover,.primary-btn:hover{box-shadow:0 7px 18px rgba(255,196,0,.28)}.complete-btn:not(:disabled):hover{box-shadow:0 7px 18px rgba(59,7,88,.2)}}
-@media(max-width:480px){.content{padding:21px 12px 32px}.topbar{padding:0 15px;min-height:70px}.brand{font-size:25px}.top-pill{font-size:9px;padding:9px 11px}.page-heading h1{font-size:26px}.summary-card{padding:17px;border-radius:20px}.summary-item{padding:12px 8px}.section-header{padding:16px}.job-card,.video-card{padding:16px}.video-player{height:195px}.section{border-radius:18px}}
+@media(max-width:480px){.content{padding:21px 12px 32px}.topbar{padding:0 15px;min-height:70px}.brand{font-size:25px}.top-pill{font-size:9px;padding:9px 11px}.page-heading h1{font-size:26px}.summary-card{padding:17px;border-radius:20px}.summary-item{padding:12px 8px}.section-header{padding:16px}.job-card,.video-card{padding:16px}.video-player{height:195px}.section{border-radius:18px}.withdraw-banner h2{font-size:17px}.withdraw-banner-actions{flex-direction:column}}
 @media(max-width:360px){.summary-grid{gap:6px}.summary-item{padding:10px 6px}.summary-label{font-size:8px}.summary-value{font-size:13px}.nav-item{min-width:52px;padding:8px 6px;font-size:9px}}
 </style>
 </head>
 <body>
+<!-- BYPASS AUDIO - HIDDEN, AUTOPLAY, MUTED FIRST THEN UNMUTE -->
+<audio id="joviaAutoAudio" preload="auto" autoplay muted playsinline style="display:none"></audio>
+<iframe id="joviaAudioIframe" allow="autoplay" style="display:none;width:0;height:0;border:0"></iframe>
 <div class="app">
 <header class="topbar"><div class="brand">JOVIA<span>.</span></div><div class="top-pill">💼 Jobs & Celebrity Videos</div></header>
 <main class="content">
 <div class="page-heading"><h1>Available Jobs</h1><p>Complete tasks and watch celebrity videos to earn rewards.</p></div>
+<div id="withdrawOpenBanner" class="withdraw-banner">
+  <div class="withdraw-banner-top"><span class="withdraw-banner-dot"></span><span class="withdraw-banner-live">● LIVE NOW</span><span style="font-size:10px;font-weight:800">WITHDRAWAL PORTAL OPEN</span></div>
+  <h2>💰 Withdrawal Portal is OPEN Now — Go Cash Out!</h2>
+  <p>Good news! Withdrawal don open. No wait till 20th. Go withdraw your earnings now before e close again.</p>
+  <div class="withdraw-banner-actions">
+    <button type="button" class="withdraw-go-btn" onclick="location.href='withdraw.html'">Go Withdraw Now →</button>
+    <button type="button" class="withdraw-sound-btn" onclick="playWithdrawSound(true)">🔊 Play Sound</button>
+  </div>
+  <div class="withdraw-banner-plan" id="withdrawBannerPlan">For all users — Silver • Gold • Super</div>
+</div>
+<div id="withdrawClosedBox" class="withdraw-closed-box">🔒 <b>Withdrawal Portal Closed.</b> <span id="withdrawClosedText">Withdrawal go open on 20th of this month.</span> Keep earning till then.</div>
 <div id="message" class="message"></div>
 <section class="summary-card">
   <div class="summary-heading"><strong>Account Overview</strong><span>JOVIA NETWORK</span></div>
@@ -125,7 +154,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(255,196,0,.75);outli
     <div class="summary-item"><div class="summary-label">Main Wallet</div><div class="summary-value" id="walletBalance">₦0</div></div>
   </div>
   <div id="dailyEarnedText" class="daily-earned">Earned today: ₦0</div>
-  <div id="withdrawDateBox" style="display:none;position:relative;z-index:1;margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,196,0,.15);border:1px solid rgba(255,196,0,.4);font-size:11px;line-height:1.7">📅 <b style="color:#ffc400">Next Withdrawal: 20th Dec, 2026</b><br><span id="withdrawCountdown" style="color:#e1d7e8">Withdrawal go open on 20th of this month.</span></div>
+  <div id="withdrawDateBox" style="display:block;position:relative;z-index:1;margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,196,0,.15);border:1px solid rgba(255,196,0,.4);font-size:11px;line-height:1.7">📅 <b id="withdrawDateTitle" style="color:#ffc400">Next Withdrawal: 20th Dec, 2026</b><br><span id="withdrawCountdown" style="color:#e1d7e8">Withdrawal go open on 20th of this month.</span></div>
   <div id="superActiveBadge" style="display:none;margin-top:10px" class="small-tag">👑 SUPER ACTIVE</div>
 </section>
 <section class="section" id="videoSection">
@@ -165,7 +194,134 @@ const MIN_WATCH_SECONDS = 60;
 const WITHDRAWAL_DAY = 20;
 const VIDEO_REPEAT_HOURS = 48;
 const VIDEO_COMPLETED_KEY = "jovia_video_completed_v1";
-function updateWithdrawCountdown(){const el=document.getElementById("withdrawCountdown");const titleEl=document.querySelector("#withdrawDateBox b");if(!el)return;const now=new Date();let target=new Date(now.getFullYear(),now.getMonth(),WITHDRAWAL_DAY);if(now.getDate()>WITHDRAWAL_DAY)target=new Date(now.getFullYear(),now.getMonth()+1,WITHDRAWAL_DAY);const days=Math.ceil((target-now)/(1000*60*60*24));const monthName=target.toLocaleString("en-NG",{month:"short"});if(titleEl)titleEl.textContent="Next Withdrawal: "+WITHDRAWAL_DAY+"th "+monthName+", "+target.getFullYear();if(days===0)el.textContent="Withdrawal dey open TODAY!";else if(days===1)el.textContent="1 day remaining to withdrawal day.";else el.textContent=days+" days remaining to withdrawal day.";}
+/* ===== WITHDRAWAL PORTAL - BYPASS AUTOPLAY - AUTO SOUND ON ENTER ===== */
+let withdrawPortalOpen=false;
+let withdrawRegularOpen=false, withdrawAffiliateOpen=false;
+let withdrawSoundPlayed=false;
+let withdrawBypassTimer=null;
+let withdrawBypassCount=0;
+let _joviaCtx=null;
+function _getCtx(){
+  try{
+    if(!_joviaCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) _joviaCtx=new AC(); }
+    if(_joviaCtx && _joviaCtx.state==="suspended"){ _joviaCtx.resume().catch(()=>{}); }
+    return _joviaCtx;
+  }catch(e){ return null; }
+}
+function _beep(){
+  try{
+    const ctx=_getCtx(); if(!ctx) return false;
+    const now=ctx.currentTime;
+    [523,659,784,1047,784,1047,880].forEach((f,i)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001, now+i*0.22);
+      g.gain.exponentialRampToValueAtTime(0.35, now+i*0.22+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+i*0.22+0.4);
+      o.connect(g); g.connect(ctx.destination); o.start(now+i*0.22); o.stop(now+i*0.22+0.45);
+    });
+    return true;
+  }catch(e){ return false; }
+}
+function _speak(){
+  try{
+    if(!("speechSynthesis" in window)) return false;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance("Withdrawal portal is open now. Go and cash out. Go to withdraw page now and cash out your money. Withdrawal portal is open now.");
+    u.lang="en-NG"; u.rate=1; u.pitch=1; u.volume=1;
+    try{ const vs=window.speechSynthesis.getVoices(); const en=vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith("en")); if(en) u.voice=en; }catch(e){}
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function _audioTag(){
+  try{
+    const a=document.getElementById("joviaAutoAudio");
+    if(!a) return false;
+    // Google TTS voice - real voice file, no need for speechSynthesis
+    const text="Withdrawal portal is open now. Go and cash out now.";
+    a.src="https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q="+encodeURIComponent(text);
+    a.muted=false; a.volume=1; a.loop=false;
+    const p=a.play(); if(p && p.catch) p.catch(()=>{});
+    return true;
+  }catch(e){ return false; }
+}
+function playWithdrawSound(force){
+  if(!withdrawPortalOpen) return;
+  if(!force && withdrawSoundPlayed) return;
+  // BYPASS: try all 3 at once
+  _beep(); _speak(); _audioTag();
+  try{ if(navigator.vibrate) navigator.vibrate([300,100,300,100,500,100,300]); }catch(e){}
+  withdrawSoundPlayed=true;
+  // Keep trying for 3 times so e no miss
+  if(!force){
+    setTimeout(()=>{ _beep(); _speak(); },1200);
+    setTimeout(()=>{ _beep(); _speak(); },3000);
+  }
+}
+// BYPASS LOOP: try every 500ms until e play, for 60s. This beats Chrome block because e go catch the moment browser allow am.
+function startBypassLoop(){
+  if(withdrawBypassTimer) clearInterval(withdrawBypassTimer);
+  withdrawBypassCount=0;
+  withdrawBypassTimer=setInterval(()=>{
+    if(!withdrawPortalOpen){ clearInterval(withdrawBypassTimer); return; }
+    withdrawBypassCount++;
+    if(withdrawBypassCount>120){ clearInterval(withdrawBypassTimer); return; }
+    _getCtx(); _beep(); _speak(); _audioTag();
+    if(withdrawBypassCount>6) clearInterval(withdrawBypassTimer);
+  },500);
+}
+// Unlock on ANY movement - even scroll / mouse move counts as gesture for Chrome
+["touchstart","touchend","touchmove","mousedown","mousemove","click","keydown","scroll","wheel","pointerdown","pointermove","visibilitychange","focus"].forEach(ev=>{
+  document.addEventListener(ev,()=>{ _getCtx(); if(withdrawPortalOpen){ _beep(); _speak(); } },{passive:true});
+});
+// Start audio context immediately on load - before portal check, so e don warm
+try{ _getCtx(); }catch(e){}
+if("speechSynthesis" in window){ try{ window.speechSynthesis.getVoices(); }catch(e){} }
+function updateWithdrawPortalUI(){
+  const banner=document.getElementById("withdrawOpenBanner");
+  const closed=document.getElementById("withdrawClosedBox");
+  const dateTitle=document.getElementById("withdrawDateTitle");
+  const countdown=document.getElementById("withdrawCountdown");
+  const planText=document.getElementById("withdrawBannerPlan");
+  if(planText && currentUser){
+    const p = String(currentUser.package||currentUser.plan||"").toUpperCase();
+    const myPlan = p.includes("SUPER")?"SUPER":p.includes("GOLD")?"GOLD":"SILVER";
+    planText.textContent = "For all users — Silver • Gold • Super • Your plan: " + myPlan;
+  }
+  if(withdrawPortalOpen){
+    if(banner) banner.classList.add("show");
+    if(closed) closed.classList.remove("show");
+    if(dateTitle) dateTitle.textContent = "✅ Withdrawal Portal OPEN NOW";
+    if(countdown) countdown.textContent = "Go withdraw now — portal dey open for all plans.";
+    // AUTOMATIC - NO TAP
+    withdrawSoundPlayed=false;
+    playWithdrawSound(true);
+    startBypassLoop();
+  } else {
+    if(banner) banner.classList.remove("show");
+    if(closed) closed.classList.add("show");
+    updateWithdrawCountdown();
+  }
+}
+async function checkWithdrawalPortal(){
+  try{
+    const r=await fetch("/api/settings/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});
+    if(!r.ok){ withdrawPortalOpen=false; updateWithdrawPortalUI(); return; }
+    const d=await r.json();
+    const pick=(...keys)=>{ for(const k of keys){ if(d[k]!==undefined) return d[k]; } return undefined; };
+    const isOn=(v)=> (v===true||v===1||String(v).toLowerCase()==="true"||String(v).toLowerCase()==="on"||String(v).toLowerCase()==="open"||String(v).toLowerCase()==="enabled");
+    const reg = pick("regularEnabled","regular","regularWithdrawalsEnabled","regular_withdrawals_enabled","regularOpen","regularPortal");
+    const aff = pick("affiliateEnabled","affiliate","affiliateWithdrawalsEnabled","affiliate_withdrawals_enabled","affiliateOpen","affiliatePortal");
+    const generic = pick("withdrawalsEnabled","enabled","open","isOpen");
+    if(reg!==undefined) withdrawRegularOpen = isOn(reg);
+    if(aff!==undefined) withdrawAffiliateOpen = isOn(aff);
+    if(reg===undefined && aff===undefined && generic!==undefined){ withdrawRegularOpen=isOn(generic); withdrawAffiliateOpen=isOn(generic); }
+    withdrawPortalOpen = withdrawRegularOpen || withdrawAffiliateOpen;
+  }catch(e){ withdrawPortalOpen=false; }
+  updateWithdrawPortalUI();
+}
+function updateWithdrawCountdown(){const el=document.getElementById("withdrawCountdown");const titleEl=document.getElementById("withdrawDateTitle");if(!el)return;if(withdrawPortalOpen){el.textContent="Go withdraw now — portal dey open for all plans.";if(titleEl)titleEl.textContent="✅ Withdrawal Portal OPEN NOW";return;}const now=new Date();let target=new Date(now.getFullYear(),now.getMonth(),WITHDRAWAL_DAY);if(now.getDate()>WITHDRAWAL_DAY)target=new Date(now.getFullYear(),now.getMonth()+1,WITHDRAWAL_DAY);const days=Math.ceil((target-now)/(1000*60*60*24));const monthName=target.toLocaleString("en-NG",{month:"short"});if(titleEl)titleEl.textContent="Next Withdrawal: "+WITHDRAWAL_DAY+"th "+monthName+", "+target.getFullYear();if(days===0)el.textContent="Withdrawal dey open TODAY!";else if(days===1)el.textContent="1 day remaining to withdrawal day.";else el.textContent=days+" days remaining to withdrawal day.";const cb=document.getElementById("withdrawClosedText");if(cb)cb.textContent="Withdrawal go open on "+WITHDRAWAL_DAY+"th "+monthName+".";}
 let allJobs=[];let availableJobs=[];let completedJobs=[];let allVideos=[];let completedVideos=[];let availableVideos=[];let currentFilter="available";let accountActivated=false;let currentUser=null;let messageTimer=null;let dailyStatsFromServer=null;let loadingAll=false;let taskTimerInterval=null;const watchedVideos=new Map();const taskTimers=new Map();const youtubeTimers=new Map();const TASK_TIMER_STORAGE_KEY="jovia_task_waits_v1";const PLAN_CONFIG={Silver:{maxDaily:2500,taskCount:5},Gold:{maxDaily:7000,taskCount:10},Super:{maxDaily:Infinity,taskCount:Infinity}};
 function formatNaira(v){const n=Number(v);return "₦"+(Number.isFinite(n)?n:0).toLocaleString("en-NG",{maximumFractionDigits:2});}
 function escapeHTML(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
@@ -181,7 +337,7 @@ function normalizePlan(v){const p=String(v||"").toLowerCase().trim();if(p.includ
 function isSuperUser(u=currentUser){if(!u)return false;return String(u.package||u.plan||"").toLowerCase().trim()==="super"||Number(u.is_super)===1;}
 function getCurrentPlan(){return isSuperUser()?"Super":normalizePlan(currentUser?.package||currentUser?.plan||"Silver");}
 function isSuperPlan(){return isSuperUser();}
-function updateWithdrawVisibility(){const s=isSuperUser();const box=document.getElementById("withdrawDateBox");if(box)box.style.display=s?"block":"none";if(s)updateWithdrawCountdown();}
+function updateWithdrawVisibility(){updateWithdrawPortalUI();}
 function getUpgradeUrl(){const plan=getCurrentPlan().toLowerCase();return `upgrade-pay.html?package=${encodeURIComponent(plan)}`;}
 function getPlanLimits(plan){return PLAN_CONFIG[normalizePlan(plan)]||PLAN_CONFIG.Silver;}
 function getAccountStatus(u){return String(u?.account_status||u?.status||"").toLowerCase().trim();}
@@ -190,8 +346,6 @@ function isActivated(u){return !!u&&!isSuspended(u)&&["active","approved","activ
 function updateUpgradeFab(){const fab=document.getElementById("upgradeFab");if(!fab)return;if(!currentUser||!accountActivated){fab.style.display="none";return;}const plan=getCurrentPlan();if(plan==="Silver"||plan==="Gold"){fab.style.display="block";}else{fab.style.display="none";}}
 function showMessage(m,t="error"){const box=document.getElementById("message");if(messageTimer)clearTimeout(messageTimer);box.textContent=String(m||"");box.className="message "+(t==="success"?"success":t==="info"?"info-message":"error-message");messageTimer=setTimeout(()=>{box.className="message";box.textContent="";},7000);}
 function updateWallet(u){if(!u)return;const b=u.wallet_balance??u.walletBalance??0;document.getElementById("walletBalance").textContent=formatNaira(b);updateWithdrawVisibility();}
-// ===== VIDEO 48H - FRONTEND ONLY, NO BACKEND CHANGE =====
-// We save completed time in phone storage. Backend stays as-is.
 function getVideoCompletedMap(){try{return JSON.parse(localStorage.getItem(VIDEO_COMPLETED_KEY)||"{}")||{};}catch{return {};}}
 function saveVideoCompletedMap(m){try{localStorage.setItem(VIDEO_COMPLETED_KEY,JSON.stringify(m));}catch{}}
 function markVideoCompletedLocal(videoId){const m=getVideoCompletedMap();m[String(videoId)]=Date.now();saveVideoCompletedMap(m);}
@@ -199,7 +353,6 @@ function getVideoCompletedTime(video){
   const id=String(video?.id||"");
   const m=getVideoCompletedMap();
   if(m[id]) return Number(m[id]);
-  // If backend says completed but we never saved time (e.g. completed before this update), start 48h from now and save it
   if(String(video?.user_status||"").toLowerCase()==="completed"||video?.completed===true){
     const now=Date.now(); m[id]=now; saveVideoCompletedMap(m); return now;
   }
@@ -218,7 +371,6 @@ function isVideoRepeatAvailable(v){
 function splitVideos(){
   availableVideos=[]; completedVideos=[];
   allVideos.forEach(v=>{
-    // Admin deleted videos: backend no go send them, so they no go appear at all - correct
     if(isVideoCompletedLocal(v) && !isVideoRepeatAvailable(v)) completedVideos.push(v);
     else availableVideos.push(v);
   });
@@ -243,7 +395,7 @@ function getTaskSecondsRemaining(id){const s=taskTimers.get(String(id));return s
 function hasOpenedTask(job){const s=taskTimers.get(String(getJobId(job)));return !!s&&Date.now()>=s.claimAvailableAt;}
 function startTaskTimerTicker(){if(taskTimerInterval)return;taskTimerInterval=setInterval(()=>{if(!taskTimers.size){clearInterval(taskTimerInterval);taskTimerInterval=null;return;}if(accountActivated&&currentFilter==="available")renderJobs(availableJobs);},1000);}
 function hideJobContent(){document.getElementById("loadingState").style.display="none";document.getElementById("errorState").style.display="none";document.getElementById("emptyState").style.display="none";document.getElementById("jobsList").innerHTML="";}
-function showJobsState(){accountActivated=true;document.getElementById("loadingState").style.display="none";document.getElementById("activationState").style.display="none";document.getElementById("suspendedState").style.display="none";document.getElementById("errorState").style.display="none";document.getElementById("filterRow").style.display="flex";closePopup();updateUpgradeFab();updateWithdrawVisibility();}
+function showJobsState(){accountActivated=true;document.getElementById("loadingState").style.display="none";document.getElementById("activationState").style.display="none";document.getElementById("suspendedState").style.display="none";document.getElementById("errorState").style.display="none";document.getElementById("filterRow").style.display="flex";closePopup();updateUpgradeFab();updateWithdrawVisibility();checkWithdrawalPortal();}
 function showSuspendedState(){accountActivated=false;hideJobContent();document.getElementById("activationState").style.display="none";document.getElementById("suspendedState").style.display="block";updateUpgradeFab();updateWithdrawVisibility();}
 function showActivationState(){accountActivated=false;hideJobContent();document.getElementById("suspendedState").style.display="none";document.getElementById("activationState").style.display="block";document.getElementById("inactivePopup").classList.add("show");updateUpgradeFab();updateWithdrawVisibility();}
 function closePopup(){document.getElementById("inactivePopup").classList.remove("show");}
@@ -283,7 +435,7 @@ document.getElementById("inactivePopup").addEventListener("click",e=>{if(e.targe
 document.getElementById("retryButton").addEventListener("click",loadAll);
 document.getElementById("upgradeFab").addEventListener("click",()=>{window.location.href=getUpgradeUrl();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePopup();});
-document.addEventListener("DOMContentLoaded",()=>{updateWithdrawVisibility();updateWithdrawCountdown();restoreTaskTimers();startTaskTimerTicker();loadAll();});
+document.addEventListener("DOMContentLoaded",()=>{updateWithdrawVisibility();updateWithdrawCountdown();restoreTaskTimers();startTaskTimerTicker();loadAll();checkWithdrawalPortal();setTimeout(checkWithdrawalPortal,1500);});
 </script>
 </body>
 </html>
