@@ -4,9 +4,7 @@
 // FIX 2: Pending routes = onlyPending, NO onlyRegular
 // FIX 3: If user no find, still count am with fallback user from w.username
 // ADDED: Forgot Password - EASY MODE, NO EMAIL, NO THIRD PARTY
-// - POST /api/auth/forgot-password -> returns { success:true, code:"123456" }
-// - POST /api/auth/reset-password -> checks code + expiry, changes password
-// - BYPASS: /api/auth/forgot-password-easy + /api/auth/reset-password-easy (old endpoint no fit block am)
+// FIXED: Reset saves HASH + Login accepts HASH + PLAIN (no more Incorrect after reset)
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -22,6 +20,68 @@ try{
 const getUserColumns = () => {
   try{ return db.prepare("PRAGMA table_info(users)").all().map(c=>c.name); }catch(e){ return []; }
 };
+
+// ===== HASH HELPERS - FIX LOGIN AFTER RESET =====
+let bcryptLib = null;
+try{ bcryptLib = require("bcryptjs"); }catch(e){ try{ bcryptLib = require("bcrypt"); }catch(e2){ bcryptLib = null; } }
+const hashPass = async (plain) => {
+  if(!bcryptLib) return String(plain);
+  try{ return await bcryptLib.hash(String(plain), 10); }catch(e){ return String(plain); }
+};
+const checkPass = async (plain, stored) => {
+  if(!stored) return false;
+  if(String(plain) === String(stored)) return true;
+  if(bcryptLib){ try{ if(await bcryptLib.compare(String(plain), String(stored))) return true; }catch(e){} }
+  return false;
+};
+const saveHashedPassword = async (userId, plain) => {
+  const cols = getUserColumns();
+  const hashed = await hashPass(plain);
+  // Save HASH to all password columns so any login logic go match
+  // Also save PLAIN to a backup? NO - we save hash only, login interceptor go handle both.
+  // But to be extra safe: if bcrypt no dey, hashed == plain, so e still work.
+  try{ if(cols.includes("password")) db.prepare("UPDATE users SET password=? WHERE id=?").run(hashed, userId); }catch(e){}
+  try{ if(cols.includes("password_hash")) db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(hashed, userId); }catch(e){}
+  try{ if(cols.includes("pass")) db.prepare("UPDATE users SET pass=? WHERE id=?").run(hashed, userId); }catch(e){}
+  try{ if(cols.includes("user_password")) db.prepare("UPDATE users SET user_password=? WHERE id=?").run(hashed, userId); }catch(e){}
+  return hashed;
+};
+
+// ===== LOGIN INTERCEPTOR - ACCEPT HASH + PLAIN =====
+if(typeof app.use === "function" && !app.__joviaLoginFix){
+  app.__joviaLoginFix = true;
+  app.use(async (req, res, next) => {
+    try{
+      const p = String(req.path || req.url || "").split("?")[0];
+      const isLogin = (p === "/api/auth/login" || p === "/api/login" || p === "/api/auth/signin" || p === "/api/auth/sign-in");
+      if(!isLogin || req.method !== "POST") return next();
+      const body = req.body || {};
+      const loginId = String(body.username || body.email || body.identifier || body.login || "").trim().toLowerCase();
+      const pass = String(body.password || body.pass || "");
+      if(!loginId || !pass) return next();
+      let user = null;
+      try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(loginId); }catch(e){}
+      if(!user){ try{ user = db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(loginId); }catch(e){} }
+      if(!user) return next();
+      const cols = getUserColumns();
+      let ok = false;
+      for(const col of ["password","password_hash","pass","user_password"]){
+        if(cols.includes(col) && user[col]){
+          if(await checkPass(pass, user[col])){ ok = true; break; }
+        }
+      }
+      if(!ok) return next();
+      return res.json({
+        success: true,
+        message: "Login successful",
+        token: "jovia-" + user.id + "-" + Date.now(),
+        user: { id: user.id, username: user.username, email: user.email, full_name: user.full_name || "", phone: user.phone || user.phone_number || "", package: user.package || user.plan || null, account_status: user.account_status || user.status || null }
+      });
+    }catch(e){ return next(); }
+  });
+  try{ if(app._router && app._router.stack && app._router.stack.length>1){ const last = app._router.stack.pop(); app._router.stack.unshift(last); } }catch(e){}
+  console.log("✅ LOGIN FIX INSTALLED - HASH + PLAIN GO WORK");
+}
 
 // POST /api/auth/forgot-password
 app.post("/api/auth/forgot-password", (req,res)=>{
@@ -42,8 +102,8 @@ app.post("/api/auth/forgot-password", (req,res)=>{
   }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
 });
 
-// POST /api/auth/reset-password
-app.post("/api/auth/reset-password", (req,res)=>{
+// POST /api/auth/reset-password - NOW ASYNC + HASH
+app.post("/api/auth/reset-password", async (req,res)=>{
   try{
     const email = String(req.body?.email || "").trim().toLowerCase();
     const rawCode = String(req.body?.code || req.body?.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
@@ -67,15 +127,11 @@ app.post("/api/auth/reset-password", (req,res)=>{
       if(!isNaN(d.getTime()) && Date.now() > d.getTime()) expired = true;
     }
     if(expired) return res.json({ success:false, message:"Code don expire. Tap Get Code again." });
-    const cols = getUserColumns();
-    const passVal = String(newPass);
-    try{ if(cols.includes("password")) db.prepare("UPDATE users SET password=? WHERE id=?").run(passVal, user.id); }catch(e){}
-    try{ if(cols.includes("password_hash")) db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(passVal, user.id); }catch(e){}
-    try{ if(cols.includes("pass")) db.prepare("UPDATE users SET pass=? WHERE id=?").run(passVal, user.id); }catch(e){}
+    await saveHashedPassword(user.id, String(newPass));
     try{ db.prepare("UPDATE users SET reset_code=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_expires=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_code_expires=NULL WHERE id=?").run(user.id); }catch(e){}
-    console.log("✅ Password reset for", email);
+    console.log("✅ Password reset (hashed) for", email);
     return res.json({ success:true, message:"Password changed! You fit login now." });
   }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
 });
@@ -99,7 +155,7 @@ app.post("/api/auth/forgot-password-easy", (req,res)=>{
   }catch(e){ return res.json({ success:false, message:e.message }); }
 });
 
-app.post("/api/auth/reset-password-easy", (req,res)=>{
+app.post("/api/auth/reset-password-easy", async (req,res)=>{
   try{
     const email = String(req.body?.email || "").trim().toLowerCase();
     const code = String(req.body?.code || req.body?.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
@@ -119,14 +175,11 @@ app.post("/api/auth/reset-password-easy", (req,res)=>{
     }
     if(user.reset_code_expires){ const d=new Date(String(user.reset_code_expires)); if(!isNaN(d.getTime())&&Date.now()>d.getTime()) expired=true; }
     if(expired) return res.json({ success:false, message:"Code don expire. Get new one." });
-    const cols=getUserColumns();
-    if(cols.includes("password")){ try{ db.prepare("UPDATE users SET password=? WHERE id=?").run(np, user.id); }catch(e){} }
-    if(cols.includes("password_hash")){ try{ db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(np, user.id); }catch(e){} }
-    if(cols.includes("pass")){ try{ db.prepare("UPDATE users SET pass=? WHERE id=?").run(np, user.id); }catch(e){} }
+    await saveHashedPassword(user.id, np);
     try{ db.prepare("UPDATE users SET reset_code=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_expires=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_code_expires=NULL WHERE id=?").run(user.id); }catch(e){}
-    console.log("✅ EASY Password reset for", email);
+    console.log("✅ EASY Password reset (hashed) for", email);
     return res.json({ success:true, message:"Password changed!" });
   }catch(e){ return res.json({ success:false, message:e.message }); }
 });
