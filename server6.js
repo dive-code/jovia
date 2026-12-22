@@ -3,10 +3,105 @@
 // FIX 1: Total = ALL pending, any type (Server 5 dey save regular as affiliate)
 // FIX 2: Pending routes = onlyPending, NO onlyRegular
 // FIX 3: If user no find, still count am with fallback user from w.username
+// ADDED: Forgot Password - EASY MODE, NO EMAIL, NO THIRD PARTY
+// - POST /api/auth/forgot-password -> returns { success:true, code:"123456" }
+// - POST /api/auth/reset-password -> checks code + expiry, changes password
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
 if(!app||typeof app.get!=="function"){console.log("⚠️ Server6 skip - no app");return;}
+
+// ===== FORGOT PASSWORD - EASY MODE - NO EMAIL =====
+try{
+  // Make sure columns dey - no crash if dem already dey
+  try{ db.prepare("ALTER TABLE users ADD COLUMN reset_code TEXT").run(); }catch(e){}
+  try{ db.prepare("ALTER TABLE users ADD COLUMN reset_expires INTEGER").run(); }catch(e){}
+  try{ db.prepare("ALTER TABLE users ADD COLUMN reset_code_expires TEXT").run(); }catch(e){}
+}catch(e){ console.log("forgot cols check", e.message); }
+
+const getUserColumns = () => {
+  try{ return db.prepare("PRAGMA table_info(users)").all().map(c=>c.name); }catch(e){ return []; }
+};
+
+// POST /api/auth/forgot-password
+app.post("/api/auth/forgot-password", (req,res)=>{
+  try{
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    if(!email || !email.includes("@")) return res.json({ success:false, message:"Enter valid email" });
+
+    let user = null;
+    try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
+    if(!user) return res.json({ success:false, message:"Email no found. Check am." });
+
+    const code = Math.floor(100000 + Math.random()*900000).toString();
+    const expiresMs = Date.now() + 30*60*1000; // 30 mins
+    const expiresText = new Date(expiresMs).toISOString();
+
+    // Save code - try both column types so e work for any DB
+    try{ db.prepare("UPDATE users SET reset_code=? WHERE id=?").run(code, user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_expires=? WHERE id=?").run(expiresMs, user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_code_expires=? WHERE id=?").run(expiresText, user.id); }catch(e){}
+
+    console.log("🔐 Forgot code for", email, "code:", code);
+    // RETURN CODE - na this make frontend show am for screen, no email needed
+    return res.json({ success:true, message:"Code ready", code: code, reset_code: code });
+  }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
+});
+
+// POST /api/auth/reset-password
+app.post("/api/auth/reset-password", (req,res)=>{
+  try{
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const rawCode = String(req.body?.code || req.body?.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
+    const newPass = req.body?.password || req.body?.newPassword || req.body?.new_password || "";
+
+    if(!email || !email.includes("@")) return res.json({ success:false, message:"Enter email" });
+    if(!rawCode || rawCode.length < 6) return res.json({ success:false, message:"Enter 6-digit code" });
+    if(!newPass || String(newPass).length < 6) return res.json({ success:false, message:"Password must be 6+ characters" });
+
+    let user = null;
+    try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
+    if(!user) return res.json({ success:false, message:"Email no found" });
+
+    const savedCode = String(user.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
+    if(savedCode !== rawCode) return res.json({ success:false, message:"Code wrong. Tap Get Code again." });
+
+    // Check expiry - support both INTEGER ms and TEXT date
+    let expired = false;
+    if(user.reset_expires){
+      const v = Number(user.reset_expires);
+      if(!isNaN(v) && v > 0){ if(Date.now() > v) expired = true; }
+      else { const d = new Date(String(user.reset_expires)); if(!isNaN(d.getTime()) && Date.now() > d.getTime()) expired = true; }
+    }
+    if(user.reset_code_expires){
+      const d = new Date(String(user.reset_code_expires));
+      if(!isNaN(d.getTime()) && Date.now() > d.getTime()) expired = true;
+    }
+    if(expired) return res.json({ success:false, message:"Code don expire. Tap Get Code again." });
+
+    // Update password - try all possible password columns so login go work
+    const cols = getUserColumns();
+    const passVal = String(newPass);
+    try{
+      if(cols.includes("password")) db.prepare("UPDATE users SET password=? WHERE id=?").run(passVal, user.id);
+    }catch(e){}
+    try{
+      if(cols.includes("password_hash")) db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(passVal, user.id);
+    }catch(e){}
+    try{
+      if(cols.includes("pass")) db.prepare("UPDATE users SET pass=? WHERE id=?").run(passVal, user.id);
+    }catch(e){}
+    // Clear code so e no fit reuse
+    try{ db.prepare("UPDATE users SET reset_code=NULL WHERE id=?").run(user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_expires=NULL WHERE id=?").run(user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_code_expires=NULL WHERE id=?").run(user.id); }catch(e){}
+
+    console.log("✅ Password reset for", email);
+    return res.json({ success:true, message:"Password changed! You fit login now." });
+  }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
+});
+// ===== END FORGOT PASSWORD =====
+
 const cleanUser=(u)=>{ if(!u) return null; return {id:u?.id||0,username:u?.username||"Unknown",email:u?.email||"",full_name:u?.full_name||"",phone:u?.phone||u?.phone_number||null,package:u?.package||u?.plan||null,account_status:u?.account_status||u?.status||null}; };
 const findUpline=(u)=>{ if(!u) return null; try{ const cols=db.prepare("PRAGMA table_info(users)").all().map(c=>c.name); const list=["referrer_id","referred_by","referrer","upline_id","invited_by","sponsor_id","referral_id","parent_id","invite_by","referred_by_code","referral_code_used"]; for(const col of list){ if(!cols.includes(col)) continue; const raw=u[col]; if(!raw) continue; const s=String(raw).trim(); if(!s) continue; let r=null; if(/^\d+$/.test(s)) r=db.prepare("SELECT * FROM users WHERE id=?").get(Number(s)); if(!r){ try{ r=db.prepare("SELECT * FROM users WHERE referral_code=? OR username=? OR email=? LIMIT 1").get(s,s,s); }catch{} } if(!r){ try{ r=db.prepare("SELECT * FROM users WHERE username=? OR email=? LIMIT 1").get(s,s); }catch{} } if(!r){ try{ const cr=db.prepare("SELECT * FROM referral_codes WHERE code=? LIMIT 1").get(s); if(cr&&cr.user_id) r=db.prepare("SELECT * FROM users WHERE id=?").get(cr.user_id); }catch{} } if(r&&r.id!==u.id) return r; } }catch{} return null; };
 const buildChain=(start)=>{ if(!start||!start.id) return []; const chain=[]; const seen=new Set([start.id]); let cur=start; for(let lv=1;lv<=5;lv++){ const ref=findUpline(cur); if(!ref) break; if(seen.has(ref.id)){ chain.push({level:lv,...cleanUser(ref),warning:"CIRCULAR"}); break; } seen.add(ref.id); chain.push({level:lv,...cleanUser(ref)}); cur=ref; } return chain; };
