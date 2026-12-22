@@ -6,6 +6,7 @@
 // ADDED: Forgot Password - EASY MODE, NO EMAIL, NO THIRD PARTY
 // - POST /api/auth/forgot-password -> returns { success:true, code:"123456" }
 // - POST /api/auth/reset-password -> checks code + expiry, changes password
+// - BYPASS: /api/auth/forgot-password-easy + /api/auth/reset-password-easy (old endpoint no fit block am)
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -13,7 +14,6 @@ if(!app||typeof app.get!=="function"){console.log("⚠️ Server6 skip - no app"
 
 // ===== FORGOT PASSWORD - EASY MODE - NO EMAIL =====
 try{
-  // Make sure columns dey - no crash if dem already dey
   try{ db.prepare("ALTER TABLE users ADD COLUMN reset_code TEXT").run(); }catch(e){}
   try{ db.prepare("ALTER TABLE users ADD COLUMN reset_expires INTEGER").run(); }catch(e){}
   try{ db.prepare("ALTER TABLE users ADD COLUMN reset_code_expires TEXT").run(); }catch(e){}
@@ -28,22 +28,16 @@ app.post("/api/auth/forgot-password", (req,res)=>{
   try{
     const email = String(req.body?.email || "").trim().toLowerCase();
     if(!email || !email.includes("@")) return res.json({ success:false, message:"Enter valid email" });
-
     let user = null;
     try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
     if(!user) return res.json({ success:false, message:"Email no found. Check am." });
-
     const code = Math.floor(100000 + Math.random()*900000).toString();
-    const expiresMs = Date.now() + 30*60*1000; // 30 mins
+    const expiresMs = Date.now() + 30*60*1000;
     const expiresText = new Date(expiresMs).toISOString();
-
-    // Save code - try both column types so e work for any DB
     try{ db.prepare("UPDATE users SET reset_code=? WHERE id=?").run(code, user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_expires=? WHERE id=?").run(expiresMs, user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_code_expires=? WHERE id=?").run(expiresText, user.id); }catch(e){}
-
     console.log("🔐 Forgot code for", email, "code:", code);
-    // RETURN CODE - na this make frontend show am for screen, no email needed
     return res.json({ success:true, message:"Code ready", code: code, reset_code: code });
   }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
 });
@@ -54,19 +48,14 @@ app.post("/api/auth/reset-password", (req,res)=>{
     const email = String(req.body?.email || "").trim().toLowerCase();
     const rawCode = String(req.body?.code || req.body?.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
     const newPass = req.body?.password || req.body?.newPassword || req.body?.new_password || "";
-
     if(!email || !email.includes("@")) return res.json({ success:false, message:"Enter email" });
     if(!rawCode || rawCode.length < 6) return res.json({ success:false, message:"Enter 6-digit code" });
     if(!newPass || String(newPass).length < 6) return res.json({ success:false, message:"Password must be 6+ characters" });
-
     let user = null;
     try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
     if(!user) return res.json({ success:false, message:"Email no found" });
-
     const savedCode = String(user.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
     if(savedCode !== rawCode) return res.json({ success:false, message:"Code wrong. Tap Get Code again." });
-
-    // Check expiry - support both INTEGER ms and TEXT date
     let expired = false;
     if(user.reset_expires){
       const v = Number(user.reset_expires);
@@ -78,40 +67,78 @@ app.post("/api/auth/reset-password", (req,res)=>{
       if(!isNaN(d.getTime()) && Date.now() > d.getTime()) expired = true;
     }
     if(expired) return res.json({ success:false, message:"Code don expire. Tap Get Code again." });
-
-    // Update password - try all possible password columns so login go work
     const cols = getUserColumns();
     const passVal = String(newPass);
-    try{
-      if(cols.includes("password")) db.prepare("UPDATE users SET password=? WHERE id=?").run(passVal, user.id);
-    }catch(e){}
-    try{
-      if(cols.includes("password_hash")) db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(passVal, user.id);
-    }catch(e){}
-    try{
-      if(cols.includes("pass")) db.prepare("UPDATE users SET pass=? WHERE id=?").run(passVal, user.id);
-    }catch(e){}
-    // Clear code so e no fit reuse
+    try{ if(cols.includes("password")) db.prepare("UPDATE users SET password=? WHERE id=?").run(passVal, user.id); }catch(e){}
+    try{ if(cols.includes("password_hash")) db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(passVal, user.id); }catch(e){}
+    try{ if(cols.includes("pass")) db.prepare("UPDATE users SET pass=? WHERE id=?").run(passVal, user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_code=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_expires=NULL WHERE id=?").run(user.id); }catch(e){}
     try{ db.prepare("UPDATE users SET reset_code_expires=NULL WHERE id=?").run(user.id); }catch(e){}
-
     console.log("✅ Password reset for", email);
     return res.json({ success:true, message:"Password changed! You fit login now." });
   }catch(e){ return res.status(500).json({ success:false, message:e.message }); }
+});
+
+// ===== BYPASS - OLD ENDPOINT NO FIT BLOCK AM =====
+app.post("/api/auth/forgot-password-easy", (req,res)=>{
+  try{
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    if(!email || !email.includes("@")) return res.json({ success:false, message:"Enter valid email" });
+    let user=null;
+    try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
+    if(!user) return res.json({ success:false, message:"Email no found" });
+    const code = Math.floor(100000 + Math.random()*900000).toString();
+    const expiresMs = Date.now() + 30*60*1000;
+    const expiresText = new Date(expiresMs).toISOString();
+    try{ db.prepare("UPDATE users SET reset_code=? WHERE id=?").run(code, user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_expires=? WHERE id=?").run(expiresMs, user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_code_expires=? WHERE id=?").run(expiresText, user.id); }catch(e){}
+    console.log("🔐 EASY CODE for", email, "code:", code);
+    return res.json({ success:true, message:"Code ready", code: code, reset_code: code });
+  }catch(e){ return res.json({ success:false, message:e.message }); }
+});
+
+app.post("/api/auth/reset-password-easy", (req,res)=>{
+  try{
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const code = String(req.body?.code || req.body?.reset_code || "").trim().replace("JOVIA-","").replace("JOVIA","").trim();
+    const np = String(req.body?.password || req.body?.newPassword || req.body?.new_password || "");
+    if(!email.includes("@")) return res.json({ success:false, message:"Enter email" });
+    if(code.length<6) return res.json({ success:false, message:"Enter 6-digit code" });
+    if(np.length<6) return res.json({ success:false, message:"Password 6+ chars" });
+    let user=null;
+    try{ user = db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(email); }catch(e){}
+    if(!user) return res.json({ success:false, message:"Email no found" });
+    if(String(user.reset_code||"").trim() !== code) return res.json({ success:false, message:"Code wrong. Get new code." });
+    let expired=false;
+    if(user.reset_expires){
+      const v=Number(user.reset_expires);
+      if(!isNaN(v)&&v>0&&Date.now()>v) expired=true;
+      else{ const d=new Date(String(user.reset_expires)); if(!isNaN(d.getTime())&&Date.now()>d.getTime()) expired=true; }
+    }
+    if(user.reset_code_expires){ const d=new Date(String(user.reset_code_expires)); if(!isNaN(d.getTime())&&Date.now()>d.getTime()) expired=true; }
+    if(expired) return res.json({ success:false, message:"Code don expire. Get new one." });
+    const cols=getUserColumns();
+    if(cols.includes("password")){ try{ db.prepare("UPDATE users SET password=? WHERE id=?").run(np, user.id); }catch(e){} }
+    if(cols.includes("password_hash")){ try{ db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(np, user.id); }catch(e){} }
+    if(cols.includes("pass")){ try{ db.prepare("UPDATE users SET pass=? WHERE id=?").run(np, user.id); }catch(e){} }
+    try{ db.prepare("UPDATE users SET reset_code=NULL WHERE id=?").run(user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_expires=NULL WHERE id=?").run(user.id); }catch(e){}
+    try{ db.prepare("UPDATE users SET reset_code_expires=NULL WHERE id=?").run(user.id); }catch(e){}
+    console.log("✅ EASY Password reset for", email);
+    return res.json({ success:true, message:"Password changed!" });
+  }catch(e){ return res.json({ success:false, message:e.message }); }
 });
 // ===== END FORGOT PASSWORD =====
 
 const cleanUser=(u)=>{ if(!u) return null; return {id:u?.id||0,username:u?.username||"Unknown",email:u?.email||"",full_name:u?.full_name||"",phone:u?.phone||u?.phone_number||null,package:u?.package||u?.plan||null,account_status:u?.account_status||u?.status||null}; };
 const findUpline=(u)=>{ if(!u) return null; try{ const cols=db.prepare("PRAGMA table_info(users)").all().map(c=>c.name); const list=["referrer_id","referred_by","referrer","upline_id","invited_by","sponsor_id","referral_id","parent_id","invite_by","referred_by_code","referral_code_used"]; for(const col of list){ if(!cols.includes(col)) continue; const raw=u[col]; if(!raw) continue; const s=String(raw).trim(); if(!s) continue; let r=null; if(/^\d+$/.test(s)) r=db.prepare("SELECT * FROM users WHERE id=?").get(Number(s)); if(!r){ try{ r=db.prepare("SELECT * FROM users WHERE referral_code=? OR username=? OR email=? LIMIT 1").get(s,s,s); }catch{} } if(!r){ try{ r=db.prepare("SELECT * FROM users WHERE username=? OR email=? LIMIT 1").get(s,s); }catch{} } if(!r){ try{ const cr=db.prepare("SELECT * FROM referral_codes WHERE code=? LIMIT 1").get(s); if(cr&&cr.user_id) r=db.prepare("SELECT * FROM users WHERE id=?").get(cr.user_id); }catch{} } if(r&&r.id!==u.id) return r; } }catch{} return null; };
 const buildChain=(start)=>{ if(!start||!start.id) return []; const chain=[]; const seen=new Set([start.id]); let cur=start; for(let lv=1;lv<=5;lv++){ const ref=findUpline(cur); if(!ref) break; if(seen.has(ref.id)){ chain.push({level:lv,...cleanUser(ref),warning:"CIRCULAR"}); break; } seen.add(ref.id); chain.push({level:lv,...cleanUser(ref)}); cur=ref; } return chain; };
-// FIXED: Pending = anything wey never pay / reject / cancel
 const isPending=(s)=>{ const v=String(s||"").toLowerCase().trim(); if(!v) return true; if(["paid","completed","success","successful","rejected","cancelled","canceled","failed","refunded"].includes(v)) return false; return true; };
 const isRegular=(w)=>{ const t=String(w.withdrawal_type||w.type||"").toLowerCase(); if(t.includes("affiliate")) return false; return true; };
-// FIXED: Total = ALL pending, not only regular
 const calcTotalToPay=(rows)=>{ const pr=rows.filter(r=>r.is_pending); const withUp=pr.filter(r=>r.upline); const noUp=pr.filter(r=>!r.upline); const reg=pr.filter(r=>r.is_regular); const aff=pr.filter(r=>!r.is_regular); return {total_to_be_paid:pr.reduce((s,x)=>s+Number(x.amount||0),0),total_to_be_paid_count:pr.length,total_to_be_paid_with_upline:withUp.reduce((s,x)=>s+Number(x.amount||0),0),total_to_be_paid_with_upline_count:withUp.length,total_to_be_paid_no_upline:noUp.reduce((s,x)=>s+Number(x.amount||0),0),total_to_be_paid_no_upline_count:noUp.length,total_pending_regular:reg.length,total_pending_regular_amount:reg.reduce((s,x)=>s+Number(x.amount||0),0),total_pending_affiliate:aff.length,total_pending_affiliate_amount:aff.reduce((s,x)=>s+Number(x.amount||0),0),total_pending_all:pr.length,total_pending_all_amount:pr.reduce((s,x)=>s+Number(x.amount||0),0)}; };
 const getAll=(filterId,opts)=>{ const o=opts||{}; const out=[]; try{ const raw=db.prepare("SELECT * FROM withdrawals ORDER BY id DESC LIMIT 1000").all(); for(const w of raw){ if(o.onlyPending && !isPending(w.status)) continue; if(o.onlyRegular && !isRegular(w)) continue; if(o.onlyAffiliate && isRegular(w)) continue; let user=null; try{ if(w.user_id) user=db.prepare("SELECT * FROM users WHERE id=?").get(Number(w.user_id)); }catch{} if(!user&&w.username){ try{ user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(w.username); }catch{} } if(!user&&w.email){ try{ user=db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE LIMIT 1").get(w.email); }catch{} }
-// FIXED: No drop - use fallback user so total no miss
 if(!user) user={id:Number(w.user_id||0),username:w.username||"Unknown",email:w.email||""};
 const chain=buildChain(user); const up=chain[0]||null; if(filterId&&!chain.some(c=>c.id===Number(filterId))) continue; out.push({withdrawal_id:w.id,amount:Number(w.amount||0),points_used:Number(w.points_used||0),status:w.status,withdrawal_type:w.withdrawal_type||w.type,code:w.code||"",bank_name:w.bank_name||"",account_name:w.account_name||"",account_number:w.account_number||"",created_at:w.created_at,user:cleanUser(user),upline:up?cleanUser(up):null,upline_chain:chain,upline_summary:chain.length?chain.map(c=>`L${c.level}: ${c.username}`).join(" -> "):"No upline",has_upline:chain.length>0,is_regular:isRegular(w),is_pending:isPending(w.status)}); } }catch(e){ console.log("server6 getAll",e.message); } return out; };
 const groupByUpline=(rows)=>{ const map=new Map(); let noC=0,noT=0,noPendingC=0,noPendingT=0; for(const r of rows){ if(!r.upline){ noC++; noT+=Number(r.amount||0); if(r.is_pending){ noPendingC++; noPendingT+=Number(r.amount||0); } continue; } if(!map.has(r.upline.id)) map.set(r.upline.id,{upline:r.upline,ids:new Set(),downlines:[],withdrawals:[],total_withdrawals_count:0,total_withdrawn_amount:0,pending_withdrawals_count:0,pending_amount:0,pending_downlines:new Set(),pending_regular_count:0,pending_regular_amount:0}); const g=map.get(r.upline.id); g.total_withdrawals_count++; g.total_withdrawn_amount+=Number(r.amount||0); g.withdrawals.push({withdrawal_id:r.withdrawal_id,amount:r.amount,status:r.status,withdrawal_type:r.withdrawal_type,created_at:r.created_at,user:r.user,is_regular:r.is_regular,is_pending:r.is_pending}); if(!g.ids.has(r.user.id)){ g.ids.add(r.user.id); g.downlines.push(r.user); } if(r.is_pending){ g.pending_withdrawals_count++; g.pending_amount+=Number(r.amount||0); if(!g.pending_downlines.has(r.user.id)){ g.pending_downlines.add(r.user.id); } } if(r.is_pending&&r.is_regular){ g.pending_regular_count++; g.pending_regular_amount+=Number(r.amount||0); } } const uplines=Array.from(map.values()).map(g=>({upline:g.upline,downlines_who_withdrew_count:g.downlines.length,total_withdrawals_count:g.total_withdrawals_count,total_withdrawn_amount:g.total_withdrawn_amount,pending_withdrawals_count:g.pending_withdrawals_count,pending_amount:g.pending_amount,pending_regular_count:g.pending_regular_count,pending_regular_amount:g.pending_regular_amount,total_to_be_paid_for_this_upline:g.pending_amount,pending_downlines_count:g.pending_downlines.size,downlines:g.downlines,withdrawals:g.withdrawals,pending_withdrawals:g.withdrawals.filter(x=>x.is_pending),pending_regular_withdrawals:g.withdrawals.filter(x=>x.is_pending&&x.is_regular)})).sort((a,b)=>b.pending_amount-a.pending_amount); return {uplines,noC,noT,noPendingC,noPendingT}; };
