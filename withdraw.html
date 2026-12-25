@@ -1,227 +1,311 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#321047"><title>Withdraw Funds | Jovia Network</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}:root{--purple:#321047;--gold:#f7b500;--bg:#f7f6fa;--muted:#817986;--border:#ebe7ef}
-body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:#24192b}.app{max-width:720px;margin:auto;padding:15px 17px 115px}
-.topbar{min-height:70px;padding:10px 12px;display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:19px;background:#fff}
-.back-btn,.brand-mark{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:900}
-.back-btn{border:1px solid var(--border);background:#faf9fc;color:var(--purple);font-size:21px}.brand-mark{background:linear-gradient(145deg,#321047,#5a1c76);color:#fff;font-size:20px}
-.brand-name{color:var(--purple);font-weight:900}.brand-sub{font-size:7px;letter-spacing:2px;color:#958d99;font-weight:900}
-.page-heading{margin:20px 2px}.page-heading h1{color:var(--purple);font-size:31px}.page-heading p{color:var(--muted);font-size:11px;margin-top:8px;line-height:1.7}
-.balance-card{padding:24px;border-radius:23px;background:linear-gradient(135deg,#180520,#321047,#54166a);color:#fff;margin-bottom:19px}
-.balance-label{font-size:9px;letter-spacing:1.5px;opacity:.7;font-weight:900}.balance{font-size:40px;font-weight:900;margin-top:12px}.balance-note{font-size:10px;opacity:.7;margin-top:12px}
-.card{padding:21px;border:1px solid var(--border);border-radius:22px;background:#fff;margin-bottom:20px}
-.card-title{color:var(--purple);font-size:16px;font-weight:900}.card-subtitle{color:var(--muted);font-size:10px;margin:5px 0 18px}
-label{display:block;margin:14px 0 7px;color:var(--purple);font-size:10px;font-weight:800}
-.form-control{width:100%;min-height:48px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#fbfafc;font-size:12px}
-.amount-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.amount-btn{min-height:42px;border:1px solid var(--border);border-radius:10px;background:#faf9fc;color:var(--purple);font-weight:800}
-.withdraw-button{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:13px;background:linear-gradient(135deg,#f7b500,#ffda55);color:var(--purple);font-weight:900}
-.save-btn{width:100%;min-height:45px;margin-top:12px;border:1px dashed #d9cfea;border-radius:12px;background:#fdfbff;color:var(--purple);font-weight:800}
-.form-message{display:none;padding:12px;border-radius:12px;font-size:11px;font-weight:700;margin-bottom:14px}
-.form-message.success{display:block;background:#edf9f2;color:#208a55}.form-message.error{display:block;background:#fff0f0;color:#c83c3c}.form-message.info{display:block;background:#eef4ff;color:#4169a1}
-.type-balance{display:flex;justify-content:space-between;padding:11px;background:#faf8fc;border-radius:10px;margin-top:9px;font-size:11px}
-.method-box{display:none}.method-box.active{display:block}.sub-group{padding:12px;border:1px solid #f0e6f5;border-radius:13px;background:#fcf9ff;margin-top:12px}
-.history-item{display:flex;justify-content:space-between;padding:15px;border-bottom:1px solid #f0edf2;background:#fff;font-size:11px}
-.modal-overlay{position:fixed;inset:0;z-index:500;display:none;align-items:flex-end;justify-content:center;padding:18px;background:rgba(24,10,32,.55)}
-.modal-overlay.show{display:flex}.modal{width:100%;max-width:430px;max-height:92vh;overflow:auto;padding:21px;border-radius:22px;background:#fff}
-.modal h3{color:var(--purple)}.confirm-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:11px}
-.modal-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:9px;margin-top:16px}.modal-btn{min-height:45px;border-radius:11px;font-weight:900}
-.modal-cancel{border:1px solid var(--border);background:#faf9fc;color:var(--purple)}.modal-confirm{border:0;background:linear-gradient(135deg,#f7b500,#ffda55);color:var(--purple)}
-.activation-badge{display:inline-flex;padding:7px 11px;background:linear-gradient(135deg,#fff8df,#ffefb0);border:1px solid #f0d88a;border-radius:20px;color:#7a5900;font-size:9px;font-weight:900;margin-bottom:12px}
-.christmas{text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,#fff0f0,#edf9f2);border:1px solid #f0cccc;margin-bottom:14px}
-.activation-input{width:100%;min-height:53px;padding:14px;border:2px solid #e7dff0;border-radius:12px;font-size:15px;font-weight:900;letter-spacing:2px;text-align:center;text-transform:uppercase}
-.tg-btn,.support-link-btn{display:block;text-align:center;padding:14px;border-radius:13px;color:#fff;font-weight:900;font-size:11px;text-decoration:none;margin-top:12px}
-.tg-btn{background:#229ED9}.support-link-btn{background:#321047}.pay-box{padding:14px;border:1px dashed #e5c35b;border-radius:14px;background:#fffdf0;margin-top:14px;font-size:11px;line-height:1.7}
-.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--border);padding:10px}
-.nav{border:0;background:none;font-size:9px;font-weight:800;color:#888}.nav.active{color:var(--purple)}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--purple:#321047;--purple2:#5a1c76;--deep:#180520;--gold:#f7b500;--gold2:#ffd84a;--bg:#f7f6fa;--text:#24192b;--muted:#817986;--border:#ebe7ef;--success:#208a55;--danger:#c83c3c}
+body{font-family:Inter,Arial,sans-serif;background:radial-gradient(circle at 50% -10%,rgba(82,20,105,.08),transparent 35%),var(--bg);color:var(--text)}
+button,input,select{font:inherit}.app{max-width:720px;margin:auto;padding:15px 17px 115px}
+.topbar-wrap{position:sticky;top:0;z-index:50;padding-bottom:14px;background:linear-gradient(var(--bg),rgba(247,246,250,.95),transparent)}
+.topbar{min-height:70px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:19px;background:rgba(255,255,255,.96);box-shadow:0 7px 24px rgba(40,20,50,.05)}
+.left{display:flex;align-items:center;gap:10px}.back-btn,.brand-mark{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:900}
+.back-btn{border:1px solid var(--border);background:#faf9fc;color:var(--purple);font-size:21px}.brand-mark{background:linear-gradient(145deg,var(--purple),var(--purple2));color:#fff;font-size:20px}
+.brand-name{color:var(--purple);font-size:15px;font-weight:900;line-height:1}.brand-sub{font-size:7px;letter-spacing:2.2px;color:#958d99;font-weight:900}
+.header-page{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--muted)}.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:6px}
+.page-heading{margin:7px 2px 20px}.page-label{font-size:9px;font-weight:900;letter-spacing:2px;color:#927f99}
+.page-heading h1{color:var(--purple);font-size:31px;letter-spacing:-1px;margin-top:8px}.page-heading p{color:var(--muted);font-size:11px;line-height:1.7;margin-top:9px;max-width:560px}
+.balance-card{padding:24px;border-radius:23px;background:radial-gradient(circle at 92% 0,rgba(255,216,74,.16),transparent 28%),linear-gradient(135deg,var(--deep),var(--purple) 55%,#54166a);color:#fff;box-shadow:0 18px 40px rgba(50,16,71,.18);margin-bottom:19px}
+.balance-top{display:flex;justify-content:space-between;align-items:center}.balance-label{font-size:9px;font-weight:900;letter-spacing:1.5px;opacity:.7}
+.badge{padding:7px 10px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(255,255,255,.08);font-size:8px;font-weight:800}
+.balance{font-size:clamp(30px,7vw,42px);font-weight:900;letter-spacing:-1.4px;margin-top:13px;overflow-wrap:anywhere}.balance-note{font-size:10px;opacity:.68;margin-top:13px}
+.card{padding:21px;border:1px solid var(--border);border-radius:22px;background:#fff;box-shadow:0 12px 35px rgba(40,20,50,.055);margin-bottom:25px}
+.card-head{display:flex;gap:12px;align-items:center;margin-bottom:19px}.card-icon{width:42px;height:42px;border-radius:13px;background:#f4ecf8;color:var(--purple);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
+.card-title{color:var(--purple);font-size:16px;font-weight:900}.card-sub{color:var(--muted);font-size:10px;margin-top:4px}
+.form-message{display:none;padding:12px 13px;border-radius:12px;font-size:11px;font-weight:700;margin-bottom:15px;line-height:1.5}
+.success{display:block;background:#edf9f2;color:var(--success);border:1px solid #ccebd8}.error{display:block;background:#fff0f0;color:var(--danger);border:1px solid #f0cccc}.info{display:block;background:#eef4ff;color:#4169a1;border:1px solid #cfe0ff}
+label{display:block;margin:15px 0 7px;color:var(--purple);font-size:10px;font-weight:800}
+.form-control{width:100%;min-height:48px;padding:13px 14px;border:1px solid var(--border);border-radius:12px;background:#fbfafc;font-size:12px;outline:none}
+.form-control:focus{border-color:#bca8c7;background:#fff;box-shadow:0 0 0 3px rgba(84,22,111,.07)}
+.type-box{padding:13px;border:1px solid #e6deeb;border-radius:15px;background:#faf8fc}.type-box label{margin-top:0}
+.type-balance{display:flex;justify-content:space-between;padding:11px;background:#fff;border-radius:10px;margin-top:9px}.type-balance span{color:var(--muted);font-size:9px}.type-balance strong{color:var(--purple);font-size:11px}
+.amount-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.amount-btn{min-height:42px;border:1px solid var(--border);border-radius:10px;background:#faf9fc;color:var(--purple);font-size:10px;font-weight:800}
+.amount-btn.active{border-color:#e5c35b;background:#fff8df;color:#8c6100}.divider{height:1px;background:var(--border);margin:19px 0}
+.method-box{display:none}.method-box.active{display:block}.sub-group{padding:13px;border:1px solid #f0e6f5;border-radius:14px;background:#fcf9ff;margin-bottom:12px}
+.sub-title{font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--purple2)}
+.toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.toggle-btn{min-height:40px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--purple);font-size:10px;font-weight:800}
+.toggle-btn.active{background:var(--purple);color:#fff}
+.save-btn{width:100%;min-height:45px;margin-top:6px;border:1px dashed #d9cfea;border-radius:12px;background:#fdfbff;color:var(--purple);font-size:10px;font-weight:800}
+.withdraw-btn{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:13px;background:linear-gradient(135deg,var(--gold),#ffda55);color:var(--purple);font-size:12px;font-weight:900;box-shadow:0 8px 18px rgba(247,181,0,.18)}
+.info-box{margin-top:14px;padding:6px 14px;border:1px dashed #d9d0df;border-radius:14px;background:#faf9fc}
+.info-row{display:flex;justify-content:space-between;padding:9px 0;font-size:9px}.info-row:not(:last-child){border-bottom:1px solid #eeeaf1}.info-row span{color:var(--muted)}.info-row strong{color:var(--purple)}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 4px;border-bottom:1px solid #f0edf2}
+.h-left{display:flex;gap:11px;align-items:center;min-width:0}.h-icon{width:42px;height:42px;border-radius:13px;background:#f5eef8;color:var(--purple);display:flex;align-items:center;justify-content:center;font-weight:900}
+.h-name{color:var(--purple);font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}.h-date{color:var(--muted);font-size:8px;margin-top:5px}
+.h-amt{color:#9b6b00;font-size:12px;font-weight:900;text-align:right}.h-status{font-size:7px;font-weight:900;background:#fff8df;color:#8d6200;padding:5px 8px;border-radius:20px;display:inline-block;margin-top:5px;text-transform:capitalize}
+.empty{text-align:center;color:var(--muted);font-size:10px;padding:28px}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:720px;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.97);border-top:1px solid var(--border);padding:8px 12px calc(9px + env(safe-area-inset-bottom));z-index:60}
+.nav{min-height:48px;border:0;background:none;color:#88818c;font-size:9px;font-weight:800}.nav span{display:block;font-size:19px;margin-bottom:3px}.nav.active{color:var(--purple)}
+.overlay{position:fixed;inset:0;z-index:500;display:none;align-items:flex-end;justify-content:center;padding:18px;background:rgba(24,10,32,.58);backdrop-filter:blur(7px)}
+.overlay.show{display:flex}.modal{width:100%;max-width:430px;max-height:92vh;overflow:auto;padding:21px;border-radius:22px;background:#fff;box-shadow:0 25px 70px rgba(20,5,30,.28)}
+.modal h3{color:var(--purple);font-size:17px;font-weight:900}.modal p{color:var(--muted);font-size:10px;line-height:1.6;margin-top:6px}
+.confirm-box{margin-top:15px;padding:6px 12px;border:1px solid var(--border);border-radius:13px;background:#faf9fc}
+.confirm-row{display:flex;justify-content:space-between;gap:15px;padding:8px 0;font-size:9px}.confirm-row:not(:last-child){border-bottom:1px solid #eee}.confirm-row span{color:var(--muted)}.confirm-row strong{color:var(--purple);text-align:right;word-break:break-word}
+.actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin-top:16px}.modal-btn{min-height:46px;border-radius:11px;font-size:10px;font-weight:900}
+.cancel{border:1px solid var(--border);background:#faf9fc;color:var(--purple)}.confirm{border:0;background:linear-gradient(135deg,var(--gold),#ffda55);color:var(--purple)}
+.christmas{text-align:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#fff0f0,#edf9f2);border:1px solid #f0cccc;margin-bottom:14px}
+.christmas .icons{font-size:34px}.christmas b{color:#c83c3c}.christmas div{font-size:11px;margin-top:6px;line-height:1.6}
+.act-badge{display:inline-flex;padding:7px 11px;background:linear-gradient(135deg,#fff8df,#ffefb0);border:1px solid #f0d88a;border-radius:20px;color:#7a5900;font-size:8px;font-weight:900;margin-bottom:13px}
+.act-input{width:100%;min-height:53px;padding:14px;border:2px solid #e7dff0;border-radius:12px;background:#fbfafc;font-size:15px;font-weight:900;letter-spacing:2px;text-align:center;text-transform:uppercase;outline:none}
+.tg-btn,.support-btn{display:block;text-align:center;padding:13px;border-radius:13px;color:#fff;font-weight:900;font-size:11px;text-decoration:none;margin-top:12px;line-height:1.5}
+.tg-btn{background:#229ED9}.support-btn{background:var(--purple)}.tg-btn small,.support-btn small{display:block;font-size:9px;opacity:.9}
+.pay-box{padding:14px;border:1px dashed #e5c35b;border-radius:14px;background:#fffdf0;margin-top:14px}
+.pay-box h4{color:var(--purple);font-size:12px}.pay-box p{font-size:10px}
+.pay-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pay-tab{border:1px solid #e7dff0;background:#fff;border-radius:11px;padding:11px 6px;font-size:10px;font-weight:900;color:var(--purple)}
+.pay-tab.active{background:var(--purple);color:#fff}.pay-panel{display:none}.pay-panel.active{display:block}
+.pay-account{padding:12px;border-radius:11px;background:#fff;border:1px solid #f0d88a;font-size:10.5px;line-height:1.8;word-break:break-all}
+.copy-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.copy-btn{border:0;background:var(--purple);color:#fff;padding:7px 12px;border-radius:8px;font-size:9px;font-weight:900;cursor:pointer}
+.copy-btn:active{transform:scale(.96)}.copy-btn.copied{background:var(--success)}
+@media(max-width:420px){.app{padding-left:12px;padding-right:12px}.card{padding:16px}.page-heading h1{font-size:28px}}
 </style></head><body>
 <div class="app">
-<header class="topbar"><button class="back-btn" onclick="history.back()">←</button><div class="brand-mark">J</div><div><div class="brand-name">Jovia</div><div class="brand-sub">NETWORK</div></div></header>
-<section class="page-heading"><h1>Withdraw Funds</h1><p>Enter amount, confirm, enter your withdrawal code, and submit once. No conversion, no divided by 10.</p></section>
-<section class="balance-card"><div class="balance-label">SELECTED BALANCE</div><div class="balance" id="walletBalance">₦0</div><div class="balance-note" id="balanceNote"></div></section>
+<div class="topbar-wrap"><header class="topbar">
+<div class="left"><button class="back-btn" onclick="history.back()">←</button><div class="brand-mark">J</div>
+<div><div class="brand-name">Jovia</div><div class="brand-sub">NETWORK</div></div></div>
+<div class="header-page"><span class="dot"></span>WALLET</div></header></div>
+
+<section class="page-heading"><div class="page-label">— WALLET</div><h1>Withdraw Funds</h1>
+<p>Manage your withdrawal requests and receive your available earnings through your preferred payment method.</p></section>
+
+<section class="balance-card"><div class="balance-top"><div class="balance-label">SELECTED BALANCE</div>
+<div class="badge">● Available</div></div><div class="balance" id="walletBalance">₦0</div>
+<div class="balance-note" id="balanceNote">Your earnings available for withdrawal.</div></section>
+
 <section class="card">
-<div class="card-title">Withdrawal Details</div><div class="card-subtitle">🎄 Christmas Offer: SUPER code now ₦8,000 instead of ₦12,500 🎅</div>
+<div class="card-head"><div class="card-icon">↓</div><div><div class="card-title">Withdrawal Details</div>
+<div class="card-sub">Enter your amount and preferred payout details.</div></div></div>
 <div id="formMessage" class="form-message"></div><div id="portalStatus" class="form-message"></div>
-<label>Withdrawal Type</label>
+
+<div class="type-box"><label>Withdrawal Type</label>
 <select id="withdrawalType" class="form-control"><option value="regular">Regular Earnings</option><option value="affiliate">Affiliate Earnings</option></select>
-<div class="type-balance"><span>Available balance</span><strong id="typeBalance">₦0</strong></div>
+<div class="type-balance"><span>Available balance</span><strong id="typeBalance">₦0</strong></div></div>
+
 <label>Withdrawal Country</label>
-<select id="country" class="form-control" onchange="onCountryChange()"><option>Nigeria</option><option>Ghana</option><option>Cameroon</option><option>Others</option></select>
+<select id="country" class="form-control" onchange="onCountryChange()">
+<option value="Nigeria">🇳🇬 Nigeria</option><option value="Ghana">🇬🇭 Ghana</option>
+<option value="Cameroon">🇨🇲 Cameroon</option><option value="Others">🌍 Other Countries</option></select>
+
 <label>Withdrawal Amount</label>
 <input id="amount" class="form-control" type="number" min="15000" placeholder="Enter withdrawal amount">
+<div style="font-size:9px;color:var(--muted);margin-top:9px;font-weight:700">Quick select</div>
 <div class="amount-options"><button class="amount-btn" id="quickAmount1"></button><button class="amount-btn" id="quickAmount2"></button><button class="amount-btn" id="quickAmount3"></button></div>
+<div class="divider"></div>
 
-<div id="method-Nigeria" class="method-box active"><div class="sub-group">
-<label>Bank / Fintech</label><select id="ngBank" class="form-control"><option value="">Select Bank</option><option>Access Bank</option><option>First Bank of Nigeria</option><option>GTBank</option><option>UBA</option><option>Zenith Bank</option><option>Opay</option><option>Moniepoint</option><option>PalmPay</option><option>Kuda Bank</option></select>
-<label>Account Name</label><input id="accountName" class="form-control">
-<label>Account Number</label><input id="accountNumber" class="form-control" maxlength="10" inputmode="numeric">
-</div></div>
+<div id="method-Nigeria" class="method-box active">
+<div class="sub-group"><div class="sub-title">🇳🇬 Nigerian Banks</div><label>Select Bank</label>
+<select id="ngBank" class="form-control"><option value="">Select Bank</option><option>Access Bank</option><option>First Bank of Nigeria</option><option>GTBank</option><option>UBA</option><option>Zenith Bank</option><option>Fidelity Bank</option><option>FCMB</option><option>Ecobank Nigeria</option><option>Union Bank</option><option>Sterling Bank</option><option>Wema Bank</option><option>Stanbic IBTC</option><option>Unity Bank</option><option>Keystone Bank</option><option>Polaris Bank</option><option>Providus Bank</option><option>Jaiz Bank</option></select></div>
+<div class="sub-group"><div class="sub-title">💳 Fintech Providers</div><label>Fintech Provider</label>
+<select id="ngProvider" class="form-control"><option value="">-- Use Bank Above --</option><option>Opay</option><option>Moniepoint</option><option>PalmPay</option><option>Kuda Bank</option><option>Carbon</option><option>V Bank</option><option>Rubies Bank</option></select></div>
+<label>Account Name</label><input id="accountName" class="form-control" placeholder="Enter account name">
+<label>Account Number</label><input id="accountNumber" class="form-control" maxlength="10" inputmode="numeric" placeholder="10-digit account number">
+</div>
 
-<div id="method-Ghana" class="method-box"><div class="sub-group">
-<label>Bank / MoMo Provider</label><input id="ghBank" class="form-control" placeholder="GCB, MTN MoMo, Vodafone Cash...">
-<label>Account / MoMo Number</label><input id="ghNumber" class="form-control">
-<label>Account Name</label><input id="ghName" class="form-control">
-</div></div>
+<div id="method-Ghana" class="method-box">
+<div class="toggle"><button class="toggle-btn active" id="ghBankToggle" onclick="setGhana('BANK')">🏦 Bank</button><button class="toggle-btn" id="ghMomoToggle" onclick="setGhana('MOMO')">📱 Mobile Money</button></div>
+<div id="gh-bank" class="sub-group"><div class="sub-title">🇬🇭 Ghanaian Banks</div><label>Bank</label>
+<select id="ghBank" class="form-control"><option value="">Select Bank</option><option>GCB Bank PLC</option><option>Ecobank Ghana</option><option>Stanbic Bank Ghana</option><option>Absa Bank Ghana</option><option>Access Bank Ghana</option><option>Zenith Bank Ghana</option><option>GTBank Ghana</option><option>Fidelity Bank Ghana</option><option>CalBank</option></select>
+<label>Account Number</label><input id="ghBankAccount" class="form-control"><label>Account Name</label><input id="ghBankName" class="form-control"></div>
+<div id="gh-momo" class="sub-group" style="display:none"><div class="sub-title">📱 Ghana Mobile Money</div><label>Provider</label>
+<select id="ghProvider" class="form-control"><option value="">Select provider</option><option>MTN MoMo</option><option>Vodafone Cash</option><option>AirtelTigo Money</option></select>
+<label>MoMo Number</label><input id="ghNumber" class="form-control"><label>Account Name</label><input id="ghName" class="form-control"></div>
+</div>
 
-<div id="method-Cameroon" class="method-box"><div class="sub-group">
-<label>Bank / MoMo Provider</label><input id="cmBank" class="form-control" placeholder="Afriland, MTN MoMo, Orange Money...">
-<label>Account / MoMo Number</label><input id="cmNumber" class="form-control">
-<label>Account Name</label><input id="cmName" class="form-control">
-</div></div>
+<div id="method-Cameroon" class="method-box">
+<div class="toggle"><button class="toggle-btn active" id="cmBankToggle" onclick="setCameroon('BANK')">🏦 Bank</button><button class="toggle-btn" id="cmMomoToggle" onclick="setCameroon('MOMO')">📱 Mobile Money</button></div>
+<div id="cm-bank" class="sub-group"><div class="sub-title">🇨🇲 Cameroonian Banks</div><label>Bank</label>
+<select id="cmBank" class="form-control"><option value="">Select Bank</option><option>Afriland First Bank</option><option>BICEC</option><option>Ecobank Cameroon</option><option>UBA Cameroon</option><option>Société Générale Cameroun</option><option>CCA-BANK</option></select>
+<label>Account Number</label><input id="cmBankAccount" class="form-control"><label>Account Name</label><input id="cmBankName" class="form-control"></div>
+<div id="cm-momo" class="sub-group" style="display:none"><div class="sub-title">📱 Cameroon Mobile Money</div><label>Provider</label>
+<select id="cmProvider" class="form-control"><option value="">Select provider</option><option>MTN MoMo</option><option>Orange Money</option></select>
+<label>MoMo Number</label><input id="cmNumber" class="form-control"><label>Account Name</label><input id="cmName" class="form-control"></div>
+</div>
 
-<div id="method-Others" class="method-box"><div class="sub-group">
-<label>USDT TRC20 / Bank Account</label><input id="usdtAddress" class="form-control" placeholder="Wallet address or account number">
-<label>Bank Name / Network</label><input id="intBankName" class="form-control" placeholder="TRC20 or bank name">
-<label>Account Name</label><input id="intName" class="form-control">
-</div></div>
+<div id="method-Others" class="method-box">
+<div class="sub-group"><div class="sub-title">₮ USDT TRC20</div><label>USDT Wallet Address</label><input id="usdtAddress" class="form-control" placeholder="Enter TRC20 wallet address">
+<label>Network</label><input class="form-control" value="TRC20 - TRON Network" disabled></div>
+<div class="sub-group"><div class="sub-title">🌍 International Bank</div><label>Bank Name</label><input id="intBankName" class="form-control">
+<label>Account Number / IBAN</label><input id="intAccount" class="form-control"><label>Account Holder Name</label><input id="intName" class="form-control"></div>
+<label>Payout Method</label><select id="othersMethod" class="form-control"><option value="USDT">USDT TRC20</option><option value="BANK">International Bank</option></select>
+</div>
 
-<button class="save-btn" onclick="saveWithdrawalDetails()">Save Payment Details</button>
-<button class="withdraw-button" id="withdrawButton" onclick="submitWithdrawal()">Request Withdrawal</button>
-</section>
+<button class="save-btn" id="saveBtn" onclick="saveDetails()">Save Payment Details</button>
+<button class="withdraw-btn" id="withdrawButton" onclick="submitWithdrawal()">Request Withdrawal</button>
+<div class="info-box">
+<div class="info-row"><span>Selected balance</span><strong id="infoBalance">₦0</strong></div>
+<div class="info-row"><span>Withdrawal type</span><strong id="infoType">Regular</strong></div>
+<div class="info-row"><span>Country</span><strong id="infoCountry">Nigeria</strong></div>
+<div class="info-row"><span>Minimum withdrawal</span><strong id="infoMinimum">₦15,000</strong></div>
+</div></section>
 
-<section class="card"><div class="card-title">Withdrawal History</div><div class="card-subtitle"><span id="historyCount">0</span> requests</div><div id="historyList">Loading...</div></section>
+<section class="card"><div class="card-head"><div class="card-icon">◷</div><div>
+<div class="card-title">Withdrawal History</div><div class="card-sub"><span id="historyCount">0</span> requests • Track your recent requests</div></div></div>
+<div id="historyList"><div class="empty">Loading withdrawal history...</div></div></section>
 </div>
 
 <nav class="bottom-nav">
-<button class="nav" onclick="location.href='dashboard.html'">⌂<br>Home</button>
-<button class="nav" onclick="location.href='jobs.html'">◆<br>Jobs</button>
-<button class="nav" onclick="location.href='history.html'">◷<br>History</button>
-<button class="nav active">↓<br>Withdraw</button>
-</nav>
+<button class="nav" onclick="location.href='dashboard.html'"><span>⌂</span>Home</button>
+<button class="nav" onclick="location.href='jobs.html'"><span>◆</span>Jobs</button>
+<button class="nav" onclick="location.href='history.html'"><span>◷</span>History</button>
+<button class="nav active"><span>↓</span>Withdraw</button></nav>
 
-<div class="modal-overlay" id="confirmModal"><div class="modal">
-<h3>Confirm Withdrawal</h3>
+<div class="overlay" id="confirmModal"><div class="modal"><h3>Confirm Withdrawal</h3>
+<p>Review your withdrawal information before continuing.</p>
+<div class="confirm-box">
 <div class="confirm-row"><span>Type</span><strong id="confirmType"></strong></div>
 <div class="confirm-row"><span>Country</span><strong id="confirmCountry"></strong></div>
+<div class="confirm-row"><span>Method</span><strong id="confirmMethod"></strong></div>
 <div class="confirm-row"><span>Amount</span><strong id="confirmAmount"></strong></div>
 <div class="confirm-row"><span>Account</span><strong id="confirmAccount"></strong></div>
 <div class="confirm-row"><span>Bank / Provider</span><strong id="confirmBank"></strong></div>
-<div class="confirm-row"><span>Number</span><strong id="confirmNumber"></strong></div>
-<div class="modal-actions"><button class="modal-btn modal-cancel" onclick="closeConfirmModal()">Cancel</button>
-<button class="modal-btn modal-confirm" onclick="openActivationModal()">Continue →</button></div>
+<div class="confirm-row"><span>Number</span><strong id="confirmNumber"></strong></div></div>
+<div class="actions"><button class="modal-btn cancel" onclick="closeConfirm()">Cancel</button>
+<button class="modal-btn confirm" onclick="openActivation()">Continue →</button></div></div></div>
+
+<div class="overlay" id="activationOverlay"><div class="modal">
+<div class="christmas"><div class="icons">🎄🎁🎅</div><b>CHRISTMAS OFFER!</b>
+<div>Withdrawal code is now <b>₦8,000</b> instead of <s>₦12,500</s> 🎄</div></div>
+<div class="act-badge">🎄 🔐 WITHDRAWAL CODE · <span class="code-fee-ngn">₦8,000</span> / <span class="code-fee-usd">$8 USDT</span></div>
+<h3>Enter Withdrawal Code</h3>
+<p>Enter your valid JOVIA withdrawal code to continue.<br>Code format: <b>JOVIA-XXXXXX</b><br>
+Your plan (<b class="code-fee-plan">SUPER</b>): <b class="code-fee-ngn">₦8,000</b> bank • <b class="code-fee-usd">$8 USDT</b> BEP20</p>
+<label>Withdrawal Code</label><input id="activationCodeInput" class="act-input" placeholder="JOVIA-XXXXXX" maxlength="20">
+<div id="activationError" class="form-message" style="margin-top:10px"></div>
+<div class="actions"><button class="modal-btn cancel" onclick="closeActivation()">Back</button>
+<button class="modal-btn confirm" id="activationConfirmBtn" onclick="confirmWithCode()">Verify & Submit →</button></div>
+
+<a id="tgBuyCodeBtn" class="tg-btn" target="_blank" href="https://t.me/customer_support_team0001">🎄 Buy Christmas Code on Telegram<small>Chat @customer_support_team0001</small></a>
+
+<div class="pay-box"><h4>💳 Pay on Site — <span class="code-fee-ngn">₦8,000</span> or <span class="code-fee-usd">$8 USDT</span></h4>
+<p>Pay to your assigned account below, then send proof.</p>
+<div class="pay-tabs">
+<button class="pay-tab active" id="payTabBank" onclick="setPayTab('bank')">🏦 Bank — <span class="code-fee-ngn">₦8,000</span></button>
+<button class="pay-tab" id="payTabUsdt" onclick="setPayTab('usdt')">₮ USDT BEP20 — <span class="code-fee-usd">$8</span></button></div>
+
+<div class="pay-panel active" id="payPanelBank"><div class="pay-account">
+Bank: <b id="codePayBank">—</b><br>
+<div class="copy-row"><span>Account Number: <b id="codePayNumber">—</b></span>
+<button type="button" class="copy-btn" onclick="copyText(document.getElementById('codePayNumber').textContent,this)">📋 Copy</button></div>
+<div class="copy-row"><span>Account Name: <b id="codePayName">—</b></span>
+<button type="button" class="copy-btn" onclick="copyText(document.getElementById('codePayName').textContent,this)">📋 Copy</button></div>
+Amount: <b class="code-fee-ngn">₦8,000</b> • Narration: <b>gift</b>
+<button type="button" class="copy-btn" onclick="copyText('gift',this)">📋 Copy</button>
 </div></div>
 
-<div class="modal-overlay" id="activationOverlay"><div class="modal">
-<div class="christmas"><div style="font-size:34px">🎄🎁🎅</div>
-<div style="font-weight:900;color:#c83c3c;margin-top:6px">CHRISTMAS OFFER!</div>
-<div style="font-size:12px;margin-top:5px">Withdrawal code is now <b>₦8,000</b> instead of <s>₦12,500</s> for SUPER 🎄</div></div>
-<div class="activation-badge">🎄 🔐 WITHDRAWAL CODE · <span class="code-fee-ngn">₦8,000</span> / <span class="code-fee-usd">$8 USDT</span></div>
-<h3>Enter Withdrawal Code</h3>
-<p style="font-size:11px;color:#817986;line-height:1.7;margin:8px 0">Code format: <b>JOVIA-XXXXXX</b><br>Your plan (<b class="code-fee-plan">SUPER</b>): <b class="code-fee-ngn">₦8,000</b> bank • <b class="code-fee-usd">$8 USDT</b> BEP20</p>
-<input id="activationCodeInput" class="activation-input" placeholder="JOVIA-XXXXXX" maxlength="20">
-<div id="activationError" class="form-message error" style="margin-top:10px"></div>
-<div class="modal-actions"><button class="modal-btn modal-cancel" onclick="closeActivationModal()">Back</button>
-<button class="modal-btn modal-confirm" id="activationConfirmBtn" onclick="confirmWithdrawalWithCode()">Verify & Submit →</button></div>
-<a id="tgBuyCodeBtn" class="tg-btn" target="_blank" href="https://t.me/customer_support_team0001">🎄 Buy Christmas Code on Telegram<br><small>@customer_support_team0001</small></a>
-<div class="pay-box"><b>💳 Pay on Site</b><br>
-Bank: <b id="codePayBank">—</b><br>Account Number: <b id="codePayNumber">—</b><br>
-Account Name: <b id="codePayName">—</b><br>Amount: <b class="code-fee-ngn">₦8,000</b> • Narration: <b>gift</b><br><br>
-USDT BEP20: <b>0xA4ad186CB0a339e8ffabB4f3C9d62f08c4D4cd90</b><br>Amount: <b class="code-fee-usd">8 USDT</b></div>
-<a id="tgProofBtn" class="tg-btn" target="_blank" href="https://t.me/customer_support_team0001">I have paid, send proof on Telegram</a>
-<a class="support-link-btn" href="support.html?topic=Withdrawal%20Code%20-%20Proof%20of%20Payment">Send proof to Online Support →</a>
+<div class="pay-panel" id="payPanelUsdt"><div class="pay-account">
+Network: <b>BEP20 (BNB Smart Chain)</b><br>Coin: <b>USDT</b><br>
+<div class="copy-row"><span>Wallet: <b id="usdtPayAddress">0xA4ad186CB0a339e8ffabB4f3C9d62f08c4D4cd90</b></span>
+<button type="button" class="copy-btn" onclick="copyText(document.getElementById('usdtPayAddress').textContent,this)">📋 Copy</button></div>
+Amount: <b class="code-fee-usd">8 USDT</b><br>
+<span style="color:#c83c3c;font-weight:800">Send only USDT on BEP20 network.</span>
 </div></div>
+
+<a id="tgProofBtn" class="tg-btn" target="_blank" href="https://t.me/customer_support_team0001">I have made payment — Send proof<small>Tap to open Telegram</small></a>
+<a class="support-btn" href="support.html?topic=Withdrawal%20Code%20-%20Proof%20of%20Payment">Send proof to Online Support →<small>No Telegram needed</small></a>
+</div></div></div>
 
 <script>
-const PLAN_CODE_FEES={
- SILVER:{ngn:6250,usd:6.25,label:"₦6,250"},
- GOLD:{ngn:9000,usd:9,label:"₦9,000"},
- SUPER:{ngn:8000,usd:8,label:"₦8,000"} // 🎄 Christmas Offer, was ₦12,500
-};
+const PLAN_CODE_FEES={SILVER:{ngn:6250,usd:6.25,label:"₦6,250"},GOLD:{ngn:9000,usd:9,label:"₦9,000"},SUPER:{ngn:8000,usd:8,label:"₦8,000"}};
 const USDT_BEP20_ADDRESS="0xA4ad186CB0a339e8ffabB4f3C9d62f08c4D4cd90";
-const PAYMENT_ACCOUNTS=[
- {bank:"Moniepoint MFB",number:"5373041282",name:"Martins Ogheneroro Abanum"},
- {bank:"OPay",number:"6159244881",name:"EASYTOP RELOADED SERVICES"}
-];
-let currentUser=null,walletBalance=0,affiliateBalance=0,pendingWithdrawal=null,submittingWithdrawal=false;
-let regularWithdrawalsEnabled=true,affiliateWithdrawalsEnabled=true,verifiedCode="";
+const PAYMENT_ACCOUNTS=[{bank:"Moniepoint MFB",number:"5373041282",name:"Martins Ogheneroro Abanum"},{bank:"OPay",number:"6159244881",name:"EASYTOP RELOADED SERVICES"}];
+let currentUser=null,walletBal=0,affiliateBal=0,pending=null,submitting=false,regularOpen=true,affiliateOpen=true,ghMethod="BANK",cmMethod="BANK";
+const $=id=>document.getElementById(id);
 function money(a){return"₦"+Number(a||0).toLocaleString("en-NG")}
-function getUserPlan(){const p=String(currentUser?.package||currentUser?.plan||"").toUpperCase();return p.includes("SUPER")?"SUPER":p.includes("GOLD")?"GOLD":"SILVER"}
-function getCodeFee(){const plan=getUserPlan();return{plan,...PLAN_CODE_FEES[plan]}}
-function updateCodeFeeUI(){const f=getCodeFee();document.querySelectorAll(".code-fee-ngn").forEach(e=>e.textContent=f.label);document.querySelectorAll(".code-fee-usd").forEach(e=>e.textContent="$"+f.usd+" ("+f.usd+" USDT)");document.querySelectorAll(".code-fee-plan").forEach(e=>e.textContent=f.plan)}
-function hashString(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-function getAssignedPaymentAccount(){const k=String(currentUser?.username||currentUser?.email||currentUser?.id||"guest").toLowerCase();return PAYMENT_ACCOUNTS[hashString(k)%PAYMENT_ACCOUNTS.length]}
-function renderAssignedAccount(){const a=getAssignedPaymentAccount();codePayBank.textContent=a.bank;codePayNumber.textContent=a.number;codePayName.textContent=a.name;setupTelegram()}
-function setupTelegram(){const f=getCodeFee(),a=getAssignedPaymentAccount(),u=currentUser?.username||"",e=currentUser?.email||"";
- tgBuyCodeBtn.href="https://t.me/customer_support_team0001?text="+encodeURIComponent(`🎄 Hello Admin, Christmas Offer withdrawal code. Plan: ${f.plan}. Price: ${f.label} to ${a.bank} ${a.number} ${a.name} OR $${f.usd} USDT BEP20. Username: ${u} Email: ${e}`);
- tgProofBtn.href="https://t.me/customer_support_team0001?text="+encodeURIComponent(`Hello Admin, I paid ${f.label} for withdrawal code. Username: ${u} Email: ${e}. Here is my proof:`)}
-function getMinimumWithdrawal(t){return t==="affiliate"?20000:15000}
-function getSelectedBalance(){return withdrawalType.value==="affiliate"?affiliateBalance:walletBalance}
-function updateBalance(){const t=withdrawalType.value,s=getSelectedBalance();walletBalanceEl();typeBalance.textContent=money(s);balanceNote.textContent="Minimum withdrawal is "+money(getMinimumWithdrawal(t));updateQuickAmounts(t)}
-function walletBalanceEl(){document.getElementById("walletBalance").textContent=money(getSelectedBalance())}
-function updateQuickAmounts(t){const a=t==="affiliate"?[20000,30000,50000]:[15000,20000,30000];[quickAmount1,quickAmount2,quickAmount3].forEach((b,i)=>{b.textContent=money(a[i]);b.onclick=()=>amount.value=a[i]})}
-withdrawalType.addEventListener("change",()=>{amount.value="";updateBalance()});
-function onCountryChange(){document.querySelectorAll(".method-box").forEach(b=>b.classList.remove("active"));document.getElementById("method-"+country.value).classList.add("active");loadSaved()}
-function getCurrentDetails(){const c=country.value;
- if(c==="Nigeria")return{country:c,bank:ngBank.value,accountName:accountName.value.trim(),accountNumber:accountNumber.value.trim(),method:"BANK"};
- if(c==="Ghana")return{country:c,bank:ghBank.value.trim(),accountName:ghName.value.trim(),accountNumber:ghNumber.value.trim(),method:"MOMO/BANK"};
- if(c==="Cameroon")return{country:c,bank:cmBank.value.trim(),accountName:cmName.value.trim(),accountNumber:cmNumber.value.trim(),method:"MOMO/BANK"};
- return{country:c,bank:intBankName.value.trim(),accountName:intName.value.trim(),accountNumber:usdtAddress.value.trim(),method:"USDT/BANK"}}
-function isDetailsComplete(d){return!!(d.bank&&d.accountName&&d.accountNumber)}
-function saveWithdrawalDetails(){const d=getCurrentDetails();if(!isDetailsComplete(d))return showMessage("Complete payment details","error");localStorage.setItem("jovia_withdrawal_"+d.country,JSON.stringify(d));showMessage("Payment details saved","success")}
-function loadSaved(){try{const d=JSON.parse(localStorage.getItem("jovia_withdrawal_"+country.value)||"null");if(!d)return;
- if(country.value==="Nigeria"){ngBank.value=d.bank||"";accountName.value=d.accountName||"";accountNumber.value=d.accountNumber||""}
-}catch(e){}}
-async function loadWithdrawalSettings(){try{const r=await fetch("/api/settings/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});if(!r.ok)return;const d=await r.json();
- if(d.regularEnabled!==undefined)regularWithdrawalsEnabled=!!d.regularEnabled;
- if(d.affiliateEnabled!==undefined)affiliateWithdrawalsEnabled=!!d.affiliateEnabled;}catch(e){}}
-function isPortalOpenFor(t){return t==="affiliate"?affiliateWithdrawalsEnabled:regularWithdrawalsEnabled}
+function copyText(text,btn){text=String(text||"").trim();if(!text||text==="—")return;
+ const done=()=>{if(btn){const o=btn.textContent;btn.textContent="✓ Copied";btn.classList.add("copied");setTimeout(()=>{btn.textContent=o;btn.classList.remove("copied")},1600)}};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done))}else fallbackCopy(text,done)}
+function fallbackCopy(text,done){const t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){alert("Copy: "+text)}document.body.removeChild(t)}
+function getPlan(){const p=String(currentUser?.package||currentUser?.plan||"").toUpperCase();return p.includes("SUPER")?"SUPER":p.includes("GOLD")?"GOLD":"SILVER"}
+function getFee(){return{plan:getPlan(),...PLAN_CODE_FEES[getPlan()]}}
+function updateFeeUI(){const f=getFee();document.querySelectorAll(".code-fee-ngn").forEach(e=>e.textContent=f.label);document.querySelectorAll(".code-fee-usd").forEach(e=>e.textContent="$"+f.usd+" ("+f.usd+" USDT)");document.querySelectorAll(".code-fee-plan").forEach(e=>e.textContent=f.plan)}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+function assigned(){const k=String(currentUser?.username||currentUser?.email||currentUser?.id||"guest").toLowerCase();return PAYMENT_ACCOUNTS[hash(k)%PAYMENT_ACCOUNTS.length]}
+function renderAccount(){const a=assigned();$("codePayBank").textContent=a.bank;$("codePayNumber").textContent=a.number;$("codePayName").textContent=a.name;setupTelegram()}
+function setupTelegram(){const f=getFee(),a=assigned(),u=currentUser?.username||"",e=currentUser?.email||"";
+ $("tgBuyCodeBtn").href="https://t.me/customer_support_team0001?text="+encodeURIComponent(`🎄 Hello Admin, Christmas Offer code. Plan: ${f.plan}. Price: ${f.label} to ${a.bank} ${a.number} ${a.name} OR $${f.usd} USDT BEP20 ${USDT_BEP20_ADDRESS}. Username: ${u} Email: ${e}`);
+ $("tgProofBtn").href="https://t.me/customer_support_team0001?text="+encodeURIComponent(`Hello Admin, I paid ${f.label} for withdrawal code. Username: ${u} Email: ${e}. Here is my proof:`)}
+function setPayTab(t){$("payTabBank").classList.toggle("active",t==="bank");$("payTabUsdt").classList.toggle("active",t==="usdt");$("payPanelBank").classList.toggle("active",t==="bank");$("payPanelUsdt").classList.toggle("active",t==="usdt")}
+function minAmt(t){return t==="affiliate"?20000:15000}
+function selBal(){return $("withdrawalType").value==="affiliate"?affiliateBal:walletBal}
+function updateBalance(){const t=$("withdrawalType").value,s=selBal();$("walletBalance").textContent=money(s);$("typeBalance").textContent=money(s);$("infoBalance").textContent=money(s);
+ $("infoType").textContent=t==="affiliate"?"Affiliate Earnings":"Regular Earnings";$("infoCountry").textContent=$("country").value;$("infoMinimum").textContent=money(minAmt(t));
+ $("balanceNote").textContent="Minimum withdrawal is "+money(minAmt(t));$("amount").min=minAmt(t);
+ const a=t==="affiliate"?[20000,30000,50000]:[15000,20000,30000];
+ ["quickAmount1","quickAmount2","quickAmount3"].forEach((id,i)=>{const b=$(id);b.textContent=money(a[i]);b.onclick=()=>{ $("amount").value=a[i];document.querySelectorAll(".amount-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active")}})}
+$("withdrawalType").addEventListener("change",()=>{$("amount").value="";clearMessage();updateBalance()});
+$("accountNumber").addEventListener("input",function(){this.value=this.value.replace(/\D/g,"").slice(0,10)});
+function onCountryChange(){document.querySelectorAll(".method-box").forEach(b=>b.classList.remove("active"));$("method-"+$("country").value).classList.add("active");$("infoCountry").textContent=$("country").value;loadSaved()}
+function setGhana(m){ghMethod=m;$("ghBankToggle").classList.toggle("active",m==="BANK");$("ghMomoToggle").classList.toggle("active",m==="MOMO");$("gh-bank").style.display=m==="BANK"?"block":"none";$("gh-momo").style.display=m==="MOMO"?"block":"none"}
+function setCameroon(m){cmMethod=m;$("cmBankToggle").classList.toggle("active",m==="BANK");$("cmMomoToggle").classList.toggle("active",m==="MOMO");$("cm-bank").style.display=m==="BANK"?"block":"none";$("cm-momo").style.display=m==="MOMO"?"block":"none"}
+function getDetails(){const c=$("country").value;
+ if(c==="Nigeria")return{country:c,bank:$("ngProvider").value||$("ngBank").value,accountName:$("accountName").value.trim(),accountNumber:$("accountNumber").value.trim(),method:$("ngProvider").value?"FINTECH":"BANK"};
+ if(c==="Ghana")return ghMethod==="MOMO"?{country:c,bank:$("ghProvider").value,accountName:$("ghName").value.trim(),accountNumber:$("ghNumber").value.trim(),method:"MOMO"}:{country:c,bank:$("ghBank").value,accountName:$("ghBankName").value.trim(),accountNumber:$("ghBankAccount").value.trim(),method:"BANK"};
+ if(c==="Cameroon")return cmMethod==="MOMO"?{country:c,bank:$("cmProvider").value,accountName:$("cmName").value.trim(),accountNumber:$("cmNumber").value.trim(),method:"MOMO"}:{country:c,bank:$("cmBank").value,accountName:$("cmBankName").value.trim(),accountNumber:$("cmBankAccount").value.trim(),method:"BANK"};
+ return $("othersMethod").value==="USDT"?{country:c,bank:"TRC20",accountName:"USDT TRC20",accountNumber:$("usdtAddress").value.trim(),method:"USDT"}:{country:c,bank:$("intBankName").value.trim(),accountName:$("intName").value.trim(),accountNumber:$("intAccount").value.trim(),method:"BANK"}}
+function complete(d){return!!(d.bank&&d.accountName&&d.accountNumber&&($("country").value!=="Nigeria"||d.accountNumber.length===10))}
+function saveDetails(){const d=getDetails();if(!complete(d))return showMessage("Complete payment details","error");localStorage.setItem("jovia_withdrawal_"+d.country,JSON.stringify(d));showMessage("Payment details saved","success")}
+function loadSaved(){try{const d=JSON.parse(localStorage.getItem("jovia_withdrawal_"+$("country").value)||"null");if(!d||$("country").value!=="Nigeria")return;$("accountName").value=d.accountName||"";$("accountNumber").value=d.accountNumber||""}catch(e){}}
+async function loadSettings(){try{const r=await fetch("/api/settings/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});if(!r.ok)return;const d=await r.json();
+ if(d.regularEnabled!==undefined)regularOpen=!!d.regularEnabled;if(d.affiliateEnabled!==undefined)affiliateOpen=!!d.affiliateEnabled}catch(e){}}
+function portalOpen(t){return t==="affiliate"?affiliateOpen:regularOpen}
 async function loadUser(){try{const r=await fetch("/api/me?t="+Date.now(),{credentials:"include",cache:"no-store"});
  if(r.status===401||r.status===403)return location.href="login.html";
  const data=await r.json();currentUser=data.user||data.data?.user||data;
- walletBalance=Number(currentUser.walletBalance??currentUser.wallet_balance??0)||0;
- affiliateBalance=Number(currentUser.affiliateBalance??currentUser.affiliate_balance??0)||0;
- updateCodeFeeUI();renderAssignedAccount();await loadWithdrawalSettings();onCountryChange();updateBalance();loadWithdrawalHistory();
+ walletBal=Number(currentUser.walletBalance??currentUser.wallet_balance??0)||0;
+ affiliateBal=Number(currentUser.affiliateBalance??currentUser.affiliate_balance??0)||0;
+ updateFeeUI();renderAccount();await loadSettings();onCountryChange();updateBalance();loadHistory();
 }catch(e){showMessage("Unable to load account","error")}}
-async function submitWithdrawal(){clearMessage();const wt=withdrawalType.value,amt=Number(amount.value),sel=getSelectedBalance(),min=getMinimumWithdrawal(wt);
- if(!amt||amt<=0)return showMessage("Enter withdrawal amount","info");
- if(amt<min)return showMessage("Minimum withdrawal is "+money(min),"info");
+async function submitWithdrawal(){clearMessage();const wt=$("withdrawalType").value,amt=Number($("amount").value),sel=selBal();
+ if(!amt)return showMessage("Enter withdrawal amount","info");
+ if(amt<minAmt(wt))return showMessage("Minimum withdrawal is "+money(minAmt(wt)),"info");
  if(amt>sel)return showMessage("Insufficient balance. Available: "+money(sel),"error");
- await loadWithdrawalSettings();if(!isPortalOpenFor(wt))return showMessage("Withdrawal portal is currently closed","info");
- const d=getCurrentDetails();if(!isDetailsComplete(d))return showMessage("Complete payment details","error");
- pendingWithdrawal={amount:amt,withdrawalType:wt,...d};openConfirmModal()}
-function openConfirmModal(){confirmType.textContent=pendingWithdrawal.withdrawalType;confirmCountry.textContent=pendingWithdrawal.country;
- confirmAmount.textContent=money(pendingWithdrawal.amount);confirmAccount.textContent=pendingWithdrawal.accountName;
- confirmBank.textContent=pendingWithdrawal.bank;confirmNumber.textContent=pendingWithdrawal.accountNumber;
- confirmModal.classList.add("show")}
-function closeConfirmModal(){confirmModal.classList.remove("show")}
-function openActivationModal(){updateCodeFeeUI();renderAssignedAccount();closeConfirmModal();
- if(pendingWithdrawal.withdrawalType==="affiliate"){confirmWithdrawal("AFFILIATE_NO_CODE");return}
- activationOverlay.classList.add("show")}
-function closeActivationModal(){activationOverlay.classList.remove("show");confirmModal.classList.add("show")}
-async function confirmWithdrawalWithCode(){let code=activationCodeInput.value.trim().toUpperCase().replace(/\s/g,"");
- if(!code.startsWith("JOVIA-")){activationError.textContent="Code must start with JOVIA-";activationError.style.display="block";return}
- activationConfirmBtn.disabled=true;activationConfirmBtn.textContent="Verifying...";
- try{const res=await fetch("/api/withdraw/apply",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({code})});
- const data=await res.json();if(!data.success)throw new Error(data.message||"Invalid code");
- verifiedCode=code;activationOverlay.classList.remove("show");
- // No conversion, no divided by 10, submit once direct
- pendingWithdrawal.points_used=Number(pendingWithdrawal.amount||0);
- pendingWithdrawal.converted_amount=Number(pendingWithdrawal.amount||0);
- pendingWithdrawal.conversion_rate=1;
- await confirmWithdrawal(verifiedCode);
- }catch(e){activationError.textContent=e.message;activationError.style.display="block"}
- finally{activationConfirmBtn.disabled=false;activationConfirmBtn.textContent="Verify & Submit →"}}
-async function confirmWithdrawal(withdrawalCode){if(!pendingWithdrawal||submittingWithdrawal)return;submittingWithdrawal=true;
- try{const finalAmt=Number(pendingWithdrawal.amount||0);
- const payload={amount:finalAmt,points_used:finalAmt,original_points:finalAmt,requested_points:finalAmt,converted_amount:finalAmt,conversion_rate:1,
- withdrawalType:pendingWithdrawal.withdrawalType,type:pendingWithdrawal.withdrawalType,country:pendingWithdrawal.country,method:pendingWithdrawal.method,
- accountName:pendingWithdrawal.accountName,bankName:pendingWithdrawal.bank,accountNumber:pendingWithdrawal.accountNumber,
- bank_name:pendingWithdrawal.bank,account_name:pendingWithdrawal.accountName,account_number:pendingWithdrawal.accountNumber,
- code:withdrawalCode,withdrawalCode,withdrawal_code:withdrawalCode};
+ await loadSettings();if(!portalOpen(wt))return showMessage("Withdrawal portal is currently closed","info");
+ const d=getDetails();if(!complete(d))return showMessage("Complete payment details","error");
+ pending={amount:amt,withdrawalType:wt,...d};
+ $("confirmType").textContent=wt;$("confirmCountry").textContent=d.country;$("confirmMethod").textContent=d.method;
+ $("confirmAmount").textContent=money(amt);$("confirmAccount").textContent=d.accountName;$("confirmBank").textContent=d.bank;$("confirmNumber").textContent=d.accountNumber;
+ $("confirmModal").classList.add("show")}
+function closeConfirm(){$("confirmModal").classList.remove("show")}
+function openActivation(){updateFeeUI();renderAccount();closeConfirm();
+ if(pending.withdrawalType==="affiliate")return confirmWithdrawal("AFFILIATE_NO_CODE");
+ $("activationOverlay").classList.add("show")}
+function closeActivation(){$("activationOverlay").classList.remove("show");$("confirmModal").classList.add("show")}
+async function confirmWithCode(){const code=$("activationCodeInput").value.trim().toUpperCase().replace(/\s/g,"");
+ if(!code.startsWith("JOVIA-")){$("activationError").textContent="Code must start with JOVIA-";$("activationError").className="form-message error";return}
+ const btn=$("activationConfirmBtn");btn.disabled=true;btn.textContent="Verifying...";
+ try{const r=await fetch("/api/withdraw/apply",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({code})});
+ const d=await r.json();if(!d.success)throw new Error(d.message||"Invalid code");
+ $("activationOverlay").classList.remove("show");await confirmWithdrawal(code);
+ }catch(e){$("activationError").textContent=e.message;$("activationError").className="form-message error"}
+ finally{btn.disabled=false;btn.textContent="Verify & Submit →"}}
+async function confirmWithdrawal(code){if(!pending||submitting)return;submitting=true;
+ try{const amt=Number(pending.amount||0);
+ const payload={amount:amt,points_used:amt,original_points:amt,requested_points:amt,converted_amount:amt,conversion_rate:1,
+ withdrawalType:pending.withdrawalType,type:pending.withdrawalType,country:pending.country,method:pending.method,
+ accountName:pending.accountName,bankName:pending.bank,accountNumber:pending.accountNumber,
+ bank_name:pending.bank,account_name:pending.accountName,account_number:pending.accountNumber,
+ code,withdrawalCode:code,withdrawal_code:code};
  const r=await fetch("/api/withdrawals",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
- const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.message||"Unable to submit withdrawal");
- amount.value="";pendingWithdrawal=null;verifiedCode="";closeConfirmModal();activationOverlay.classList.remove("show");
- showMessage(data.message||"Withdrawal submitted successfully","success");loadWithdrawalHistory();loadUser();
- }catch(e){showMessage(e.message,"error")}finally{submittingWithdrawal=false}}
-async function loadWithdrawalHistory(){try{const r=await fetch("/api/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});
- const data=await r.json();const w=Array.isArray(data)?data:(data.withdrawals||[]);
- historyCount.textContent=Math.min(w.length,10);
- historyList.innerHTML=w.length?w.slice(0,10).map(x=>`<div class="history-item"><div><b>${x.bank_name||"Withdrawal"}</b><br><small>${x.created_at||""}</small></div><div style="text-align:right"><b>-${money(x.amount)}</b><br><small>${x.status||"pending"}</small></div></div>`).join(""):"No withdrawal requests yet";
-}catch(e){historyList.textContent="No withdrawal requests yet"}}
-function showMessage(m,t){formMessage.textContent=m;formMessage.className="form-message "+t;window.scrollTo({top:0,behavior:"smooth"})}
-function clearMessage(){formMessage.textContent="";formMessage.className="form-message"}
-accountNumber.addEventListener("input",function(){this.value=this.value.replace(/\D/g,"").slice(0,10)});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||"Unable to submit withdrawal");
+ $("amount").value="";pending=null;closeConfirm();$("activationOverlay").classList.remove("show");
+ showMessage(d.message||"Withdrawal submitted successfully","success");loadHistory();loadUser();
+ }catch(e){showMessage(e.message,"error")}finally{submitting=false}}
+async function loadHistory(){try{const r=await fetch("/api/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});
+ const d=await r.json();const w=Array.isArray(d)?d:[STRIPPED]
+ $("historyCount").textContent=Math.min(w.length,10);
+ $("historyList").innerHTML=w.length?w.slice(0,10).map(x=>`<div class="history-item"><div class="h-left"><div class="h-icon">↓</div><div><div class="h-name">${x.bank_name||"Withdrawal"}</div><div class="h-date">${x.created_at||""}</div></div></div><div><div class="h-amt">-${money(x.amount)}</div><span class="h-status">${x.status||"pending"}</span></div></div>`).join(""):`<div class="empty">No withdrawal requests yet</div>`;
+}catch(e){$("historyList").innerHTML=`<div class="empty">No withdrawal requests yet</div>`}}
+function showMessage(m,t){$("formMessage").textContent=m;$("formMessage").className="form-message "+t;window.scrollTo({top:0,behavior:"smooth"})}
+function clearMessage(){$("formMessage").textContent="";$("formMessage").className="form-message"}
 document.addEventListener("DOMContentLoaded",loadUser);
 </script></body></html>
