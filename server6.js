@@ -1,6 +1,6 @@
 "use strict";
 // SERVER 6 - CHECKED + FIXED - TOTAL TO BE PAID = ALL PENDING
-// ADDED: REVERSE x10, CHECK USER, CHECK WALLET, FIX REVERSED, FIX2 FOR ALL
+// ADDED: REVERSE x10, CHECK USER, CHECK WALLET, FIX REVERSED, FIX2, FIX3 FOR ALL
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -63,7 +63,6 @@ app.get("/api/admin/fix-reversed/do",(req,res)=>{
   }catch(e){return res.json({success:false,message:e.message});}
 });
 console.log("✅ FIX REVERSED READY");
-// ===== FIX2 FOR ALL: sync balance + history refund successful =====
 app.get("/api/admin/fix2/do",(req,res)=>{
   try{
     if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
@@ -84,7 +83,25 @@ app.get("/api/admin/fix2/do",(req,res)=>{
   }catch(e){return res.json({success:false,message:e.message});}
 });
 console.log("✅ FIX2 READY FOR ALL");
-// ===== END FIX2 =====
+// ===== FIX3 FOR ALL: sync wallet_balance =====
+app.get("/api/admin/fix3/do",(req,res)=>{
+  try{
+    if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
+    if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
+    const rows=db.prepare("SELECT DISTINCT user_id FROM wallet_transactions WHERE type='refund' AND reference LIKE 'REVERSAL_%'").all();
+    let done=0;
+    const run=db.transaction(()=>{
+      for(const r of rows){
+        db.prepare("UPDATE users SET wallet_balance=COALESCE(balance,0), available_balance=COALESCE(balance,0) WHERE id=?").run(r.user_id);
+        done++;
+      }
+    });
+    run();
+    return res.json({success:true,message:"wallet_balance synced for ALL",fixed_users:done});
+  }catch(e){return res.json({success:false,message:e.message});}
+});
+console.log("✅ FIX3 READY");
+// ===== END FIX3 =====
 app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅"}));
 app.get("/api/withdraw-upline/debug",debugH);
 app.get("/api/withdraw-upline/pending/all",(req,res)=>allH(req,res,{onlyPending:true}));
