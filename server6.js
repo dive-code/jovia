@@ -2,6 +2,7 @@
 // SERVER 6 - CHECKED + FIXED - TOTAL TO BE PAID = ALL PENDING
 // FIXED: Reset saves HASH + Login accepts HASH + PLAIN
 // ADDED: REVERSE ALL PENDING WITHDRAWALS x10 BACK TO DASHBOARD
+// ADDED: CHECK ONE USER DIAGNOSTIC
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -134,7 +135,6 @@ const oneUpline=(req,res)=>{ try{ const uplineId=Number(req.params?.id||0); if(!
 const byUplineHandler=(req,res,forced)=>{ try{ const f=forced||parseFilter(req); const rows=getAll(null,f); const g=groupByUpline(rows); const tot=calcTotalToPay(rows); return res.json({success:true,filter:f,total_withdrawals:rows.length,total_pending_regular:tot.total_pending_regular,total_pending_regular_amount:tot.total_pending_regular_amount,total_to_be_paid:tot.total_to_be_paid,total_to_be_paid_count:tot.total_to_be_paid_count,total_to_be_paid_with_upline:tot.total_to_be_paid_with_upline,total_to_be_paid_with_upline_count:tot.total_to_be_paid_with_upline_count,total_to_be_paid_no_upline:tot.total_to_be_paid_no_upline,total_to_be_paid_no_upline_count:tot.total_to_be_paid_no_upline_count,total_pending_all:tot.total_pending_all,total_pending_all_amount:tot.total_pending_all_amount,total_uplines_with_withdrawing_downlines:g.uplines.length,no_upline:{count_withdrawals:g.noC,total_amount:g.noT,pending_count:g.noPendingC,pending_amount:g.noPendingT},uplines:g.uplines}); }catch(e){ return res.status(500).json({success:false,message:e.message}); } };
 const allHandler=(req,res,forced)=>{ try{ const f=forced||parseFilter(req); const rows=getAll(null,f); const tot=calcTotalToPay(rows); return res.json({success:true,filter:f,total_withdrawals:rows.length,total_to_be_paid:tot.total_to_be_paid,total_to_be_paid_count:tot.total_to_be_paid_count,total_to_be_paid_with_upline:tot.total_to_be_paid_with_upline,total_to_be_paid_no_upline:tot.total_to_be_paid_no_upline,total_pending_regular:tot.total_pending_regular,total_pending_regular_amount:tot.total_pending_regular_amount,withdrawals:rows}); }catch(e){ return res.status(500).json({success:false,message:e.message}); } };
 const debugHandler=(req,res)=>{ try{ const raw=db.prepare("SELECT id,user_id,username,amount,status,withdrawal_type,type,code,created_at FROM withdrawals ORDER BY id DESC LIMIT 100").all(); const byStatus={}; const byType={}; let totalAll=0,totalPending=0,pendingCount=0; for(const w of raw){ const s=String(w.status||"").toLowerCase()||"(empty)"; const t=String(w.withdrawal_type||w.type||"").toLowerCase()||"(empty)"; byStatus[s]=(byStatus[s]||{count:0,amount:0}); byStatus[s].count++; byStatus[s].amount+=Number(w.amount||0); byType[t]=(byType[t]||{count:0,amount:0}); byType[t].count++; byType[t].amount+=Number(w.amount||0); totalAll+=Number(w.amount||0); if(isPending(w.status)){ pendingCount++; totalPending+=Number(w.amount||0); } } return res.json({success:true,total_rows_in_sample:raw.length,total_all_amount_sample:totalAll,total_pending_sample:pendingCount,total_to_be_paid_sample:totalPending,by_status:byStatus,by_type:byType,last_20:raw.slice(0,20)}); }catch(e){ return res.status(500).json({success:false,message:e.message}); } };
-
 // ===== REVERSE ALL PENDING WITHDRAWALS x10 BACK TO DASHBOARD =====
 const REVERSE_KEY = "jovia123";
 const findBalanceColumns = () => {
@@ -184,7 +184,31 @@ app.get("/api/admin/reverse-x10/do", reverseX10Handler);
 app.post("/api/admin/reverse-x10/do", reverseX10Handler);
 console.log("✅ REVERSE x10 READY");
 // ===== END REVERSE x10 =====
-
+// ===== CHECK ONE USER - DIAGNOSTIC =====
+app.get("/api/admin/check-user", (req,res)=>{
+  try{
+    if(String(req.query.key||"") !== "jovia123") return res.json({success:false,message:"Add ?key=jovia123&username=CHIVIC"});
+    const username = String(req.query.username||"").trim();
+    let user=null;
+    try{ user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(username); }catch(e){}
+    if(!user) return res.json({success:false,message:"User not found",username});
+    const safeUser={...user};
+    delete safeUser.password; delete safeUser.password_hash; delete safeUser.pass;
+    let tables=[];
+    try{ tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t=>t.name); }catch(e){}
+    let withdrawals=[];
+    try{ withdrawals=db.prepare("SELECT * FROM withdrawals WHERE user_id=? OR username=? COLLATE NOCASE ORDER BY id DESC LIMIT 20").all(user.id, username); }catch(e){ withdrawals=[{error:e.message}]; }
+    let transactions=[]; let transactionColumns=[];
+    try{ transactionColumns=db.prepare("PRAGMA table_info(transactions)").all().map(c=>c.name); }catch(e){}
+    try{
+      if(transactionColumns.includes("user_id")) transactions=db.prepare("SELECT * FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 20").all(user.id);
+      else if(transactionColumns.includes("username")) transactions=db.prepare("SELECT * FROM transactions WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 20").all(username);
+    }catch(e){ transactions=[{error:e.message}]; }
+    return res.json({success:true,user:safeUser,user_columns:getUserColumns(),tables,withdrawals,transaction_columns:transactionColumns,transactions});
+  }catch(e){ return res.json({success:false,message:e.message}); }
+});
+console.log("✅ CHECK USER READY");
+// ===== END CHECK USER =====
 try{
   if(typeof app.use==="function" && !app.__server6UplineInstalled){
     app.__server6UplineInstalled=true;
