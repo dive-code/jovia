@@ -1,6 +1,6 @@
 "use strict";
 // SERVER 6 - CHECKED + FIXED - TOTAL TO BE PAID = ALL PENDING
-// ADDED: REVERSE x10, CHECK USER, CHECK WALLET, FIX REVERSED balance->wallet
+// ADDED: REVERSE x10, CHECK USER, CHECK WALLET, FIX REVERSED, FIX2 FOR ALL
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -33,12 +33,9 @@ const oneUpline=(req,res)=>{try{const id=Number(req.params?.id||0);const u=db.pr
 const byUpline=(req,res,forced)=>{try{const rows=getAll(null,forced||parseFilter(req));const g=groupByUpline(rows);const tot=calcTotal(rows);return res.json({success:true,total_withdrawals:rows.length,...tot,total_uplines_with_withdrawing_downlines:g.uplines.length,no_upline:{count_withdrawals:g.noC,total_amount:g.noT,pending_count:g.noPendingC,pending_amount:g.noPendingT},uplines:g.uplines});}catch(e){return res.status(500).json({success:false,message:e.message});}};
 const allH=(req,res,forced)=>{try{const rows=getAll(null,forced||parseFilter(req));return res.json({success:true,total_withdrawals:rows.length,...calcTotal(rows),withdrawals:rows});}catch(e){return res.status(500).json({success:false,message:e.message});}};
 const debugH=(req,res)=>{try{const raw=db.prepare("SELECT * FROM withdrawals ORDER BY id DESC LIMIT 100").all();return res.json({success:true,total_rows_in_sample:raw.length,total_pending_sample:raw.filter(w=>isPending(w.status)).length,total_to_be_paid_sample:raw.filter(w=>isPending(w.status)).reduce((s,w)=>s+Number(w.amount||0),0),last_20:raw.slice(0,20)});}catch(e){return res.status(500).json({success:false,message:e.message});}};
-// REVERSE x10 (old, no click again)
 app.get("/api/admin/reverse-x10/preview",(req,res)=>{try{if(req.query.key!=="jovia123")return res.json({success:false,message:"Add ?key=jovia123"});const rows=db.prepare("SELECT * FROM withdrawals").all().filter(w=>isPending(w.status));return res.json({success:true,pending_count:rows.length,total_admin_amount:rows.reduce((s,w)=>s+Number(w.amount||0),0)});}catch(e){return res.json({success:false,message:e.message});}});
-// CHECK USER + WALLET
 app.get("/api/admin/check-user",(req,res)=>{try{if(req.query.key!=="jovia123")return res.json({success:false});const username=String(req.query.username||"");const user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(username);if(!user)return res.json({success:false,message:"User not found"});const safe={...user};delete safe.password_hash;return res.json({success:true,user:safe,withdrawals:db.prepare("SELECT * FROM withdrawals WHERE user_id=? ORDER BY id DESC LIMIT 20").all(user.id)});}catch(e){return res.json({success:false,message:e.message});}});
 app.get("/api/admin/check-wallet",(req,res)=>{try{if(req.query.key!=="jovia123")return res.json({success:false});const username=String(req.query.username||"");const user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(username);if(!user)return res.json({success:false,message:"User not found"});return res.json({success:true,username,user_id:user.id,balance:user.balance,wallet:user.wallet,wallet_balance:user.wallet_balance,wallet_transactions:db.prepare("SELECT * FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 20").all(user.id)});}catch(e){return res.json({success:false,message:e.message});}});
-// ===== FIX REVERSED: balance -> wallet POINTS FOR ALL =====
 app.get("/api/admin/fix-reversed/do",(req,res)=>{
   try{
     if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
@@ -66,7 +63,28 @@ app.get("/api/admin/fix-reversed/do",(req,res)=>{
   }catch(e){return res.json({success:false,message:e.message});}
 });
 console.log("✅ FIX REVERSED READY");
-// ===== END FIX REVERSED =====
+// ===== FIX2 FOR ALL: sync balance + history refund successful =====
+app.get("/api/admin/fix2/do",(req,res)=>{
+  try{
+    if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
+    if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
+    const rows=db.prepare("SELECT * FROM wallet_transactions WHERE type='withdrawal_reversal' AND reference LIKE 'REVERSAL_%' ORDER BY id ASC").all();
+    let done=0,total=0;
+    const run=db.transaction(()=>{
+      for(const t of rows){
+        const points=Number(t.amount||0);
+        if(points<=0)continue;
+        db.prepare("UPDATE users SET balance=COALESCE(balance,0)+? WHERE id=?").run(points,t.user_id);
+        db.prepare("UPDATE wallet_transactions SET type='refund', description=? WHERE id=?").run("Refund successful "+points+" points",t.id);
+        done++;total+=points;
+      }
+    });
+    run();
+    return res.json({success:true,message:"Balance synced for ALL, history refund successful",fixed_count:done,total_points:total});
+  }catch(e){return res.json({success:false,message:e.message});}
+});
+console.log("✅ FIX2 READY FOR ALL");
+// ===== END FIX2 =====
 app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅"}));
 app.get("/api/withdraw-upline/debug",debugH);
 app.get("/api/withdraw-upline/pending/all",(req,res)=>allH(req,res,{onlyPending:true}));
