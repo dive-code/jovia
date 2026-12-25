@@ -3,6 +3,7 @@
 // FIXED: Reset saves HASH + Login accepts HASH + PLAIN
 // ADDED: REVERSE ALL PENDING WITHDRAWALS x10 BACK TO DASHBOARD
 // ADDED: CHECK ONE USER DIAGNOSTIC
+// ADDED: CHECK WALLET TRANSACTIONS
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 - FORCED LOADING - CHECKED + FIXED");
@@ -209,6 +210,24 @@ app.get("/api/admin/check-user", (req,res)=>{
 });
 console.log("✅ CHECK USER READY");
 // ===== END CHECK USER =====
+// ===== CHECK WALLET TRANSACTIONS =====
+app.get("/api/admin/check-wallet", (req,res)=>{
+  try{
+    if(String(req.query.key||"") !== "jovia123") return res.json({success:false,message:"Add ?key=jovia123&username=CHIVIC"});
+    const username=String(req.query.username||"").trim();
+    let user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get(username);
+    if(!user) return res.json({success:false,message:"User not found"});
+    const cols=db.prepare("PRAGMA table_info(wallet_transactions)").all().map(c=>c.name);
+    let rows=[];
+    try{
+      if(cols.includes("user_id")) rows=db.prepare("SELECT * FROM wallet_transactions WHERE user_id=? ORDER BY id DESC LIMIT 20").all(user.id);
+      else if(cols.includes("username")) rows=db.prepare("SELECT * FROM wallet_transactions WHERE username=? COLLATE NOCASE ORDER BY id DESC LIMIT 20").all(username);
+    }catch(e){ rows=[{error:e.message}]; }
+    return res.json({success:true,username,user_id:user.id,balance:user.balance,wallet:user.wallet,wallet_balance:user.wallet_balance,affiliate_balance:user.affiliate_balance,total_earned:user.total_earned,wallet_transaction_columns:cols,wallet_transactions:rows});
+  }catch(e){ return res.json({success:false,message:e.message}); }
+});
+console.log("✅ CHECK WALLET READY");
+// ===== END CHECK WALLET =====
 try{
   if(typeof app.use==="function" && !app.__server6UplineInstalled){
     app.__server6UplineInstalled=true;
