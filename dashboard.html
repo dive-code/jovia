@@ -79,10 +79,8 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 <div id="notifPanel"><div class="notif-head"><b>Notifications</b><button onclick="markAllRead()">Mark all read</button></div>
 <div id="notifList"><div class="notif-empty">No notifications yet</div></div></div>
 </div></header>
-
 <section class="welcome"><div class="welcome-label">MEMBER AREA</div>
 <h1>Hello, <span id="userName">Loading...</span></h1></section>
-
 <section class="account-card" id="accountCard">
 <div class="swipe-wrapper" id="swipeWrapper">
 <div class="swipe-slide">
@@ -101,7 +99,6 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 </div></div>
 <div class="swipe-dots"><div class="dot active" id="dot0"></div><div class="dot" id="dot1"></div></div>
 </section>
-
 <div class="quick-title">Quick access</div>
 <div class="quick-grid">
 <button class="quick" onclick="openPage('withdraw.html')"><div class="quick-icon">₦</div><div><strong>Withdraw</strong><small>Request payout</small></div></button>
@@ -111,14 +108,12 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 <button class="quick" onclick="openPage('loan-application.html')"><span class="hot">✨ NEW</span><div class="quick-icon">💰</div><div><strong>Loan</strong><small>Get up to ₦10,000,000</small></div></button>
 <button class="quick" onclick="openPage('history.html')"><div class="quick-icon">◷</div><div><strong>History</strong><small>Transactions</small></div></button>
 </div>
-
 <section class="card"><h2>Invite & Earn</h2>
 <div class="referral-box"><div style="font-size:9px;letter-spacing:1.2px;color:#9a8da8;font-weight:800">YOUR PERSONAL LINK</div>
 <div class="referral-url" id="referralLink">Loading...</div></div>
 <button class="copy" id="copyBtn" onclick="copyReferral()">Copy Link</button>
 <span style="font-size:11px;color:var(--muted);margin-left:10px"><strong id="memberCount">0</strong> joined</span>
 </section>
-
 <section class="card" id="upgradeCard" style="display:none"><h2>🚀 Upgrade Account</h2>
 <p style="font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0">Choose upgrade, paste your code.</p>
 <select id="upgradeTarget" style="width:100%;padding:14px;border:1.5px solid var(--border);border-radius:12px;font-weight:800;color:var(--purple)">
@@ -128,13 +123,11 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 <button onclick="applyUpgrade()" style="border:0;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#ff9a00,#ffc400);font-weight:900">UPGRADE →</button></div>
 <div id="upgradeMsg" style="font-size:11px;font-weight:700;margin-top:10px"></div>
 </section>
-
 <div class="quick-title">Latest Activity</div>
 <div class="activity-item"><div><strong id="activityName" style="color:var(--purple);font-size:13px">Account Created</strong>
 <div id="activityDate" style="font-size:11px;color:var(--muted)">Checking...</div></div>
 <div class="activity-amount" id="activityAmount">Pending</div></div>
 </div>
-
 <div id="drawerOverlay" onclick="closeDrawer()"></div>
 <div id="topDrawer">
 <div class="drawer-head"><h3>☰ Menu</h3><button class="drawer-close" onclick="closeDrawer()">✕</button></div>
@@ -153,7 +146,6 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 <button class="drawer-item" onclick="window.open('https://t.me/jovianetwerk','_blank')"><div class="d-icon">📢</div><strong>Official Channel</strong></button>
 <button class="drawer-logout" onclick="logout()">↪ Logout</button>
 </div></div>
-
 <nav class="bottom-nav">
 <button class="nav active" onclick="openPage('dashboard.html')"><span>⌂</span>Home</button>
 <button class="nav" onclick="openPage('jobs.html')"><span>◈</span>Jobs</button>
@@ -162,32 +154,28 @@ button{font-family:inherit;cursor:pointer}.app{max-width:680px;margin:auto;paddi
 <button class="nav" onclick="openPage('history.html')"><span>◷</span>History</button>
 <button class="nav" onclick="openPage('loan-application.html')"><span>💰</span>Loan</button>
 </nav>
-
-<!-- Global Announcement Popup -->
 <div class="overlay" id="globalOverlay"><div class="popup">
 <div class="popup-badge">📢 OFFICIAL ANNOUNCEMENT</div>
 <h2 id="globalTitle"></h2><div class="popup-text" id="globalText"></div>
 <a href="https://t.me/jovianetwerk" target="_blank" class="popup-btn btn-blue" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📲 Join Official Channel →</a>
 <button class="popup-btn btn-white" onclick="closeGlobal()">Continue to Dashboard →</button>
 </div></div>
-
-<!-- ⚠️ OPay Refund Popup - must cancel -->
+<!-- ⚠️ OPay + Moniepoint Refund Popup - must cancel -->
 <div class="overlay" id="opayOverlay" style="z-index:100010"><div class="popup" style="border:1px solid #fecaca">
 <div style="font-size:42px">⚠️</div>
 <div class="popup-badge" style="background:#fef2f2;border-color:#fecaca;color:#dc2626">IMPORTANT NOTICE</div>
 <h2>Withdrawal Refunded</h2>
 <div id="opayAmount" style="font-size:13px;font-weight:900;color:#dc2626;margin-top:8px"></div>
-<div class="popup-text" style="background:#fff8f8;border-color:#fecaca"><b>Disclaimer:</b> We are currently experiencing issues processing withdrawals to <b>OPay</b> accounts due to a restriction with our payout bank.
+<div class="popup-text" style="background:#fff8f8;border-color:#fecaca"><b>Disclaimer:</b> We are currently experiencing issues processing withdrawals to <b>OPay and Moniepoint</b> accounts due to a restriction with our payout bank.
 
 Your withdrawal has been <b>refunded in full to your wallet balance.</b>
 
-Please do <b>not</b> use OPay for withdrawal at this time. Kindly place a new withdrawal request using a <b>commercial bank account</b> such as Access Bank, GTBank, First Bank, UBA, Zenith Bank, or Fidelity Bank for successful processing.
+Please do <b>not</b> use OPay or Moniepoint for withdrawal at this time. Kindly place a new withdrawal request using a <b>commercial bank account</b> such as Access Bank, GTBank, First Bank, UBA, Zenith Bank, or Fidelity Bank for successful processing.
 
 We sincerely apologise for the inconvenience.</div>
 <button class="popup-btn btn-gold" onclick="location.href='withdraw.html'">Replace Withdrawal with Commercial Bank →</button>
 <button class="popup-btn btn-white" onclick="closeOpay()">Cancel — I Understand ✓</button>
 </div></div>
-
 <div id="toast"></div>
 <script>
 "use strict";
@@ -252,21 +240,22 @@ async function loadGlobal(){
   return}catch(e){}}
 }
 function closeGlobal(){$("globalOverlay").classList.remove("show");document.body.style.overflow=""}
-/* OPay refund check */
+/* OPay + Moniepoint refund check */
 async function checkOpayRefund(){
  try{
   const r=await fetch("/api/withdrawals?t="+Date.now(),{credentials:"include",cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
   const list=Array.isArray(d)?d:(d.withdrawals||[]);
   const w=list.find(x=>{
-   const bank=String(x.bank_name||x.bankName||x.bank||"").toLowerCase();
+   const bank=String(x.bank_name||x.bankName||x.bank||"").toLowerCase().replace(/\s+/g,"");
    const status=String(x.status||"").toLowerCase();
    const note=String(x.note||x.reason||x.admin_note||"").toLowerCase();
-   return bank.includes("opay")&&(status.includes("refund")||status.includes("invalid")||note.includes("opay")||note.includes("invalid account"));
+   const isBank=bank.includes("opay")||bank.includes("moniepoint")||bank.includes("moneypoint");
+   return isBank&&(status.includes("refund")||status.includes("invalid")||note.includes("opay")||note.includes("monie")||note.includes("invalid account"));
   });
   if(!w)return;
   opayRefundId=String(w.id||w.created_at||"opay");
-  if(localStorage.getItem("jovia_opay_refund_seen_"+opayRefundId)==="1")return;
+  if(localStorage.getItem("jovia_opay_moniepoint_refund_seen_"+opayRefundId)==="1")return;
   $("opayAmount").textContent="Refunded Amount: "+money(w.amount);
   $("globalOverlay").classList.remove("show");
   $("opayOverlay").classList.add("show");
@@ -274,7 +263,7 @@ async function checkOpayRefund(){
  }catch(e){}
 }
 function closeOpay(){
- if(opayRefundId)localStorage.setItem("jovia_opay_refund_seen_"+opayRefundId,"1");
+ if(opayRefundId)localStorage.setItem("jovia_opay_moniepoint_refund_seen_"+opayRefundId,"1");
  $("opayOverlay").classList.remove("show");document.body.style.overflow="";
  loadGlobal();
 }
