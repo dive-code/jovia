@@ -1,6 +1,5 @@
 "use strict";
-// SERVER 6 - TOTAL TO BE PAID = ALL PENDING
-// ADDED: REVERSE OPAY TO MAIN WALLET, FIX OPAY REFUND, CHECK USER/WALLET, FIX REVERSED/FIX2/FIX3
+// SERVER 6 - REVERSE OPAY + MONIEPOINT TO MAIN WALLET, NO MESSAGE
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 LOADING");
@@ -154,12 +153,13 @@ app.get("/api/admin/fix3/do",(req,res)=>{try{
   try{db.prepare("UPDATE users SET available_balance=COALESCE(balance,0) WHERE id=?").run(r.user_id)}catch(e){}done++}})();
  return res.json({success:true,message:"wallet_balance synced for ALL",fixed_users:done});
 }catch(e){return res.json({success:false,message:e.message})}});
-// ===== REVERSE OPAY TO MAIN WALLET ONLY =====
-const isOpayPending=w=>String(w.bank_name||w.bank||"").toLowerCase().includes("opay")&&isPending(w.status);
+// ===== REVERSE OPAY + MONIEPOINT TO MAIN WALLET ONLY, NO MESSAGE =====
+const isOpayPending=w=>{const b=String(w.bank_name||w.bank||"").toLowerCase().replace(/\s+/g,"");
+ return (b.includes("opay")||b.includes("moniepoint")||b.includes("moneypoint"))&&isPending(w.status)};
 app.get("/api/admin/reverse-opay/preview",(req,res)=>{try{
  if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Add ?key=jovia123"});
  const rows=db.prepare("SELECT * FROM withdrawals ORDER BY id DESC").all().filter(isOpayPending);
- return res.json({success:true,opay_pending_count:rows.length,total_to_refund:rows.reduce((s,w)=>s+Number(w.amount||0),0),withdrawals:rows.map(w=>({id:w.id,user_id:w.user_id,username:w.username||"",amount:Number(w.amount||0),bank_name:w.bank_name,account_name:w.account_name,account_number:w.account_number,status:w.status}))});
+ return res.json({success:true,opay_moniepoint_pending_count:rows.length,total_to_refund:rows.reduce((s,w)=>s+Number(w.amount||0),0),withdrawals:rows.map(w=>({id:w.id,user_id:w.user_id,username:w.username||"",amount:Number(w.amount||0),bank_name:w.bank_name,account_name:w.account_name,account_number:w.account_number,status:w.status}))});
 }catch(e){return res.json({success:false,message:e.message})}});
 app.get("/api/admin/reverse-opay/do",(req,res)=>{try{
  if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
@@ -178,16 +178,13 @@ app.get("/api/admin/reverse-opay/do",(req,res)=>{try{
    const fresh=db.prepare("SELECT * FROM users WHERE id=?").get(user.id);
    if(userCols.includes("wallet_balance"))db.prepare("UPDATE users SET wallet_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
    if(userCols.includes("available_balance"))db.prepare("UPDATE users SET available_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
-   try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,balance_type,reference,description) VALUES (?,?,?,?,?,?)").run(user.id,"refund",amount,"wallet",ref,"Withdrawal refunded - Invalid Account - OPay Not Supported")}
-   catch(e){try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,reference,description) VALUES (?,?,?,?,?)").run(user.id,"refund",amount,ref,"Withdrawal refunded - Invalid Account - OPay Not Supported")}catch(e2){}}}
+   try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,balance_type,reference,description) VALUES (?,?,?,?,?,?)").run(user.id,"refund",amount,"wallet",ref,"Withdrawal refunded")}
+   catch(e){try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,reference,description) VALUES (?,?,?,?,?)").run(user.id,"refund",amount,ref,"Withdrawal refunded")}catch(e2){}}}
   try{db.prepare("UPDATE withdrawals SET status='refunded' WHERE id=?").run(w.id)}catch(e){}
-  try{db.prepare("UPDATE withdrawals SET note='Invalid Account - OPay Not Supported' WHERE id=?").run(w.id)}catch(e){}
-  try{db.prepare("UPDATE withdrawals SET reason='Invalid Account - OPay Not Supported' WHERE id=?").run(w.id)}catch(e){}
-  try{db.prepare("UPDATE withdrawals SET admin_note='Invalid Account - OPay Not Supported' WHERE id=?").run(w.id)}catch(e){}
-  done++;totalRefunded+=amount;refundedUsers.push({withdrawal_id:w.id,username:user.username,amount});}})();
- return res.json({success:true,message:"OPay withdrawals refunded to main wallet",refunded_count:done,skipped,total_refunded:totalRefunded,users:refundedUsers});
+  done++;totalRefunded+=amount;refundedUsers.push({withdrawal_id:w.id,username:user.username,bank_name:w.bank_name,amount});}})();
+ return res.json({success:true,message:"OPay and Moniepoint refunded to main wallet",refunded_count:done,skipped,total_refunded:totalRefunded,users:refundedUsers});
 }catch(e){return res.json({success:false,message:e.message})}});
-// ===== FIX OPAY REFUND: affiliate -> main wallet =====
+// ===== FIX OLD OPAY REFUND: affiliate -> main wallet =====
 app.get("/api/admin/fix-opay-refund/do",(req,res)=>{try{
  if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
  if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
@@ -199,12 +196,12 @@ app.get("/api/admin/fix-opay-refund/do",(req,res)=>{try{
   const fresh=db.prepare("SELECT * FROM users WHERE id=?").get(t.user_id);
   try{db.prepare("UPDATE users SET wallet_balance=? WHERE id=?").run(Number(fresh.balance||0),t.user_id)}catch(e){}
   try{db.prepare("UPDATE users SET available_balance=? WHERE id=?").run(Number(fresh.balance||0),t.user_id)}catch(e){}
-  db.prepare("UPDATE wallet_transactions SET balance_type='wallet' WHERE id=?").run(t.id);
+  db.prepare("UPDATE wallet_transactions SET balance_type='wallet',description='Withdrawal refunded' WHERE id=?").run(t.id);
   done++;total+=amount;users.push({username:user.username,amount,new_balance:fresh.balance});}})();
  return res.json({success:true,message:"OPay refund moved to main wallet",fixed_count:done,total_moved:total,users});
 }catch(e){return res.json({success:false,message:e.message})}});
-console.log("✅ REVERSE OPAY + FIX READY");
-app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_fix:true}));
+console.log("✅ REVERSE OPAY + MONIEPOINT READY");
+app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_moniepoint:true}));
 app.get("/api/withdraw-upline/debug",debugH);
 app.get("/api/withdraw-upline/pending/all",(req,res)=>allH(req,res,{onlyPending:true}));
 app.get("/api/withdraw-upline/pending/by-upline",(req,res)=>byUpline(req,res,{onlyPending:true}));
@@ -221,6 +218,6 @@ app.get("/api/admin/withdrawals/with-upline",allH);
 app.get("/api/admin/withdrawals/by-upline",byUpline);
 app.get("/api/admin/withdrawals/upline-report",byUpline);
 app.get("/api/admin/withdrawals/upline/:id",oneUpline);
-console.log("✅ SERVER 6 READY - OPAY FIX ADDED");
+console.log("✅ SERVER 6 READY - OPAY + MONIEPOINT");
 }catch(e){console.log("⚠️ Server 6 load error (no crash):",e.message)}
 };
