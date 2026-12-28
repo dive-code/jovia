@@ -1,5 +1,6 @@
 "use strict";
 // SERVER 6 - REVERSE OPAY + MONIEPOINT TO MAIN WALLET, NO MESSAGE
+// ADDED: REFUND DIVINEFAVOUR ACCESS - INVALID ACCOUNT
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 LOADING");
@@ -200,8 +201,36 @@ app.get("/api/admin/fix-opay-refund/do",(req,res)=>{try{
   done++;total+=amount;users.push({username:user.username,amount,new_balance:fresh.balance});}})();
  return res.json({success:true,message:"OPay refund moved to main wallet",fixed_count:done,total_moved:total,users});
 }catch(e){return res.json({success:false,message:e.message})}});
-console.log("✅ REVERSE OPAY + MONIEPOINT READY");
-app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_moniepoint:true}));
+// ===== REFUND DIVINEFAVOUR - INVALID ACCOUNT =====
+app.get("/api/admin/refund-divinefavour/do",(req,res)=>{try{
+ if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
+ if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
+ const user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get("Divinefavour");
+ if(!user)return res.json({success:false,message:"Divinefavour not found"});
+ const rows=db.prepare("SELECT * FROM withdrawals WHERE user_id=? ORDER BY id DESC").all(user.id)
+  .filter(w=>isPending(w.status)&&String(w.bank_name||"").toLowerCase().includes("access"));
+ if(!rows.length)return res.json({success:false,message:"No pending Access withdrawal for Divinefavour"});
+ const userCols=getUserColumns();let done=0,totalRefunded=0;
+ db.transaction(()=>{for(const w of rows){
+  const ref="INVALID_REFUND_"+w.id,amount=Number(w.amount||0);if(amount<=0)continue;
+  const already=db.prepare("SELECT id FROM wallet_transactions WHERE reference=? LIMIT 1").get(ref);
+  if(!already){
+   if(userCols.includes("balance"))db.prepare("UPDATE users SET balance=COALESCE(balance,0)+? WHERE id=?").run(amount,user.id);
+   if(userCols.includes("wallet"))db.prepare("UPDATE users SET wallet=COALESCE(wallet,0)+? WHERE id=?").run(amount,user.id);
+   const fresh=db.prepare("SELECT * FROM users WHERE id=?").get(user.id);
+   if(userCols.includes("wallet_balance"))db.prepare("UPDATE users SET wallet_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
+   if(userCols.includes("available_balance"))db.prepare("UPDATE users SET available_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
+   try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,balance_type,reference,description) VALUES (?,?,?,?,?,?)").run(user.id,"refund",amount,"wallet",ref,"Withdrawal refunded - Invalid account")}
+   catch(e){try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,reference,description) VALUES (?,?,?,?,?)").run(user.id,"refund",amount,ref,"Withdrawal refunded - Invalid account")}catch(e2){}}
+  }
+  try{db.prepare("UPDATE withdrawals SET status='refunded',note='Invalid account',reason='Invalid account',admin_note='Invalid account' WHERE id=?").run(w.id)}catch(e){
+   try{db.prepare("UPDATE withdrawals SET status='refunded' WHERE id=?").run(w.id)}catch(e2){}}
+  done++;totalRefunded+=amount;
+ }})();
+ return res.json({success:true,message:"Divinefavour refunded - Invalid account",refunded_count:done,total_refunded:totalRefunded});
+}catch(e){return res.json({success:false,message:e.message})}});
+console.log("✅ REVERSE OPAY + MONIEPOINT + DIVINEFAVOUR READY");
+app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_moniepoint:true,divinefavour_refund:true}));
 app.get("/api/withdraw-upline/debug",debugH);
 app.get("/api/withdraw-upline/pending/all",(req,res)=>allH(req,res,{onlyPending:true}));
 app.get("/api/withdraw-upline/pending/by-upline",(req,res)=>byUpline(req,res,{onlyPending:true}));
@@ -218,6 +247,6 @@ app.get("/api/admin/withdrawals/with-upline",allH);
 app.get("/api/admin/withdrawals/by-upline",byUpline);
 app.get("/api/admin/withdrawals/upline-report",byUpline);
 app.get("/api/admin/withdrawals/upline/:id",oneUpline);
-console.log("✅ SERVER 6 READY - OPAY + MONIEPOINT");
+console.log("✅ SERVER 6 READY - OPAY + MONIEPOINT + DIVINEFAVOUR");
 }catch(e){console.log("⚠️ Server 6 load error (no crash):",e.message)}
 };
