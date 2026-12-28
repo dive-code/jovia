@@ -1,6 +1,6 @@
 "use strict";
 // SERVER 6 - REVERSE OPAY + MONIEPOINT TO MAIN WALLET, NO MESSAGE
-// ADDED: REFUND DIVINEFAVOUR ACCESS - INVALID ACCOUNT
+// ADDED: REFUND DIVINEFAVOUR ACCESS - INVALID ACCOUNT + FIX MESSAGE
 module.exports=(app,db,requireUser,requireAdmin)=>{
 try{
 console.log("🔧 SERVER 6 LOADING");
@@ -154,7 +154,6 @@ app.get("/api/admin/fix3/do",(req,res)=>{try{
   try{db.prepare("UPDATE users SET available_balance=COALESCE(balance,0) WHERE id=?").run(r.user_id)}catch(e){}done++}})();
  return res.json({success:true,message:"wallet_balance synced for ALL",fixed_users:done});
 }catch(e){return res.json({success:false,message:e.message})}});
-// ===== REVERSE OPAY + MONIEPOINT TO MAIN WALLET ONLY, NO MESSAGE =====
 const isOpayPending=w=>{const b=String(w.bank_name||w.bank||"").toLowerCase().replace(/\s+/g,"");
  return (b.includes("opay")||b.includes("moniepoint")||b.includes("moneypoint"))&&isPending(w.status)};
 app.get("/api/admin/reverse-opay/preview",(req,res)=>{try{
@@ -185,7 +184,6 @@ app.get("/api/admin/reverse-opay/do",(req,res)=>{try{
   done++;totalRefunded+=amount;refundedUsers.push({withdrawal_id:w.id,username:user.username,bank_name:w.bank_name,amount});}})();
  return res.json({success:true,message:"OPay and Moniepoint refunded to main wallet",refunded_count:done,skipped,total_refunded:totalRefunded,users:refundedUsers});
 }catch(e){return res.json({success:false,message:e.message})}});
-// ===== FIX OLD OPAY REFUND: affiliate -> main wallet =====
 app.get("/api/admin/fix-opay-refund/do",(req,res)=>{try{
  if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
  if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
@@ -201,7 +199,6 @@ app.get("/api/admin/fix-opay-refund/do",(req,res)=>{try{
   done++;total+=amount;users.push({username:user.username,amount,new_balance:fresh.balance});}})();
  return res.json({success:true,message:"OPay refund moved to main wallet",fixed_count:done,total_moved:total,users});
 }catch(e){return res.json({success:false,message:e.message})}});
-// ===== REFUND DIVINEFAVOUR - INVALID ACCOUNT =====
 app.get("/api/admin/refund-divinefavour/do",(req,res)=>{try{
  if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
  if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
@@ -220,8 +217,8 @@ app.get("/api/admin/refund-divinefavour/do",(req,res)=>{try{
    const fresh=db.prepare("SELECT * FROM users WHERE id=?").get(user.id);
    if(userCols.includes("wallet_balance"))db.prepare("UPDATE users SET wallet_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
    if(userCols.includes("available_balance"))db.prepare("UPDATE users SET available_balance=? WHERE id=?").run(Number(fresh.balance||0),user.id);
-   try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,balance_type,reference,description) VALUES (?,?,?,?,?,?)").run(user.id,"refund",amount,"wallet",ref,"Withdrawal refunded - Invalid account")}
-   catch(e){try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,reference,description) VALUES (?,?,?,?,?)").run(user.id,"refund",amount,ref,"Withdrawal refunded - Invalid account")}catch(e2){}}
+   try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,balance_type,reference,description) VALUES (?,?,?,?,?,?)").run(user.id,"refund",amount,"wallet",ref,"Invalid account")}
+   catch(e){try{db.prepare("INSERT INTO wallet_transactions (user_id,type,amount,reference,description) VALUES (?,?,?,?,?)").run(user.id,"refund",amount,ref,"Invalid account")}catch(e2){}}
   }
   try{db.prepare("UPDATE withdrawals SET status='refunded',note='Invalid account',reason='Invalid account',admin_note='Invalid account' WHERE id=?").run(w.id)}catch(e){
    try{db.prepare("UPDATE withdrawals SET status='refunded' WHERE id=?").run(w.id)}catch(e2){}}
@@ -229,8 +226,17 @@ app.get("/api/admin/refund-divinefavour/do",(req,res)=>{try{
  }})();
  return res.json({success:true,message:"Divinefavour refunded - Invalid account",refunded_count:done,total_refunded:totalRefunded});
 }catch(e){return res.json({success:false,message:e.message})}});
+app.get("/api/admin/fix-divinefavour-message/do",(req,res)=>{try{
+ if(String(req.query.key||"")!=="jovia123")return res.json({success:false,message:"Wrong key"});
+ if(String(req.query.confirm||"")!=="YES")return res.json({success:false,message:"Add &confirm=YES"});
+ const user=db.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE LIMIT 1").get("Divinefavour");
+ if(!user)return res.json({success:false,message:"Divinefavour not found"});
+ const r=db.prepare("UPDATE wallet_transactions SET description='Invalid account' WHERE user_id=? AND reference LIKE 'INVALID_REFUND_%'").run(user.id);
+ try{db.prepare("UPDATE withdrawals SET note='Invalid account',reason='Invalid account',admin_note='Invalid account' WHERE user_id=? AND status='refunded'").run(user.id)}catch(e){}
+ return res.json({success:true,message:"Message updated to Invalid account",updated:r.changes});
+}catch(e){return res.json({success:false,message:e.message})}});
 console.log("✅ REVERSE OPAY + MONIEPOINT + DIVINEFAVOUR READY");
-app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_moniepoint:true,divinefavour_refund:true}));
+app.get("/api/server6/ping",(req,res)=>res.json({success:true,message:"Server6 dey work ✅",opay_moniepoint:true,divinefavour_refund:true,fix_message:true}));
 app.get("/api/withdraw-upline/debug",debugH);
 app.get("/api/withdraw-upline/pending/all",(req,res)=>allH(req,res,{onlyPending:true}));
 app.get("/api/withdraw-upline/pending/by-upline",(req,res)=>byUpline(req,res,{onlyPending:true}));
